@@ -129,6 +129,15 @@ One spec compiles to video and to SMIL. The SVG has no script, no external refer
 
 Checked: Chrome and Firefox render the export to within SSIM 0.9988 of the video frames across all fixtures (`tools/svg-check`), and it animates inside `<img>` in Chrome. Not checked: Safari, and a deployed Pelican page.
 
+## D13. MCP wrapper (M3)
+
+- `animatio mcp` is a subcommand of the one binary, over stdio, on rmcp pinned to exactly 3.12.1. This mirrors `typesetter mcp`, so an agent meets one calling pattern for both tools.
+- Four tools. `scene_guide` exists because the full scene schema is about 30 KB: putting it in the `render_animation` input schema would cost every client that context in every session. The spec argument is an open JSON value and the guide is fetched on demand.
+- `contact_sheet` returns the PNG as image content, so a model can look at its work before rendering. This replaces the "optional poster frame" idea: a sheet shows motion, a poster does not.
+- Results follow typesetter: structured content, the same JSON as a text block for clients that ignore structured content, plus a `file://` resource link. Failures are tool errors the model can read, not protocol errors.
+- **Output paths**: like typesetter, a caller may name an absolute output path, since a local stdio server already runs as the user. Unlike typesetter, the extension must match the format, so a call cannot replace a dotfile or a document with a video. `--restrict-output` confines every write to the output directory, checked on the resolved parent so `..` and symlinks cannot escape. D7's "sandboxed directory" is therefore opt-in, not the default.
+- The asset allowlist from D8 has nothing to guard yet: the spec has no image element and no other way to name a file.
+
 ## Deferred
 
 - Timing-diagram layer (WaveDrom-style signals lowering into the core spec) for AXI and handshake explainers.

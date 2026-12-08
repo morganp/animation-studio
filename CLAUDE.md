@@ -19,12 +19,13 @@ cargo run -p animatio -- render fixtures/f1-title.json -o out/f1.mp4     # or .g
 cargo run -p animatio -- sheet fixtures/f1-title.json -o out/f1-sheet.png  # contact sheet, the quick visual check
 cargo run -p animatio -- frame fixtures/f1-title.json --t 1.0 -o out/f1.png
 cargo run -p animatio -- schema > schema/scene.v0.schema.json            # after any spec.rs change
+cargo run -p animatio -- mcp --output-dir out/mcp                        # stdio MCP server
 ANIMATIO_BLESS=1 cargo test -p animatio-core --test motion               # after a deliberate rendering change
 ```
 
 - A test fails if `schema/scene.v0.schema.json` is stale.
 - A test fails if any golden frame hash in `crates/core/tests/golden/frames.json` changes. Bless only when the change is meant, and look at a contact sheet first.
-- Every CLI command prints one JSON object and exits 0 or 1.
+- Every CLI command prints one JSON object and exits 0 or 1, except `guide` (markdown) and `mcp` (the protocol).
 - `ANIMATIO_FFMPEG` overrides the ffmpeg binary.
 - After touching `smil.rs`, `svg.rs`, `eval.rs` or `ease.rs`, run the browser comparison. It is not part of `cargo test` because it needs Chrome:
 
@@ -57,7 +58,10 @@ Rules that hold the design together:
 - `svg.rs`: elements to SVG markup for one frame. `render.rs`: rasterise, contact sheet. `encode.rs`: ffmpeg, and the dispatch for all output formats.
 - `smil.rs`: timeline to animated SVG. Anything it cannot express natively must be sampled into linear steps or refused with a clear error, never approximated silently.
 - `fonts.rs`: bundled fonts, per-run face choice, a `FontResolver` with no fallback. The `cjk` cargo feature (default on) bundles Noto Sans SC; without it the binary is 5 MB instead of 13 MB.
-- `crates/cli`: thin clap wrapper. Keep logic out of it.
+- `crates/cli/src/main.rs`: thin clap wrapper. Keep logic out of it.
+- `crates/cli/src/mcp.rs`: the MCP server (`animatio mcp`). It follows `../typesetter/src/mcp.rs`; keep the two alike. Tests in `crates/cli/tests/mcp.rs` speak raw JSON-RPC to the built binary.
+- `docs/scene-spec.md`: the authoring guide agents read. It is compiled into the binary (`animatio guide`, the `scene_guide` tool), so a spec change is not done until this file says so too.
+- `skill/SKILL.md`: instructions for agents that drive the CLI instead of MCP.
 
 ## Conventions
 
@@ -84,7 +88,9 @@ docs/        research.md, decisions.md
 fixtures/    README.md (what each scene must show), f1 to f6 as JSON specs
 schema/      scene.v0.schema.json (generated, checked by a test)
 crates/core  spec, validation, compile, eval, render, encode; assets/fonts holds the bundled fonts
-crates/cli   the animatio binary
+crates/cli   the animatio binary: CLI and MCP server
+skill/       SKILL.md for agents that use the CLI
+README.md    install and usage
 tools/svg-check  browser comparison of SVG export against video frames (Node, puppeteer-core)
 scratch/     engine comparison output from the research phase (gitignored)
 out/         local render output (gitignored)

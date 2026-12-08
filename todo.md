@@ -11,7 +11,7 @@
 - [x] Confirm D4 language: Rust (confirmed 2026-12-08)
 - [ ] Confirm D5 output set: MP4 default, GIF and animated SVG first class
 - [x] Pick bundled fonts (D6): Inter Regular and Bold, Noto Sans SC Regular, all OFL 1.1
-- [ ] Pick a licence for the project itself
+- [ ] Pick a licence for the project itself (none set; README does not claim one)
 - [ ] Delete or keep `scratch/` (1.3 GB, mostly Python venvs and Rust target dir)
 
 ## M0 Skeleton (tag v0.1.0)
@@ -47,10 +47,13 @@
 - [x] Refuse, with a clear message, the three combinations SMIL cannot express
 
 ## M3 MCP wrapper (tag v0.4.0)
-- [ ] rmcp server (pinned version) over the same core: `render`, `validate`, `contact_sheet`
-- [ ] Return structured metadata + `resource_link` + optional poster frame
-- [ ] Input size caps, output directory sandbox, asset allowlist
-- [ ] README: install and usage for other agents, ffmpeg requirement
+- [x] `animatio mcp`: stdio server on rmcp (pinned to 3.12.1), same shape as `typesetter mcp`
+- [x] Tools: `scene_guide`, `validate_scene`, `contact_sheet` (returns the image), `render_animation`
+- [x] Results as structured content + the same JSON as text + a `file://` resource link; video never inline
+- [x] Output rules: absolute path, extension must match the format; `--restrict-output` confines writes to the output directory
+- [x] Protocol tests over raw JSON-RPC (`crates/cli/tests/mcp.rs`)
+- [x] `docs/scene-spec.md`: the authoring guide, served by `animatio guide` and `scene_guide`
+- [x] README with install and usage for agents; `skill/SKILL.md` for CLI-driving agents
 
 ## M4 Explainer layer (tag v0.5.0)
 - [ ] Timing-diagram input (WaveDrom-style signals) lowering into the core spec
@@ -58,6 +61,9 @@
 - [ ] Example: AXI handshake animation
 
 ## Later
+- [ ] Register the MCP server at user scope and call it from a real client (`claude mcp add --scope user animatio -- animatio mcp`); only protocol-level tests so far
+- [ ] Install the skill (`~/.claude/skills/animatio/`) and decide whether skill and MCP server should both be active, as with typesetter
+- [ ] Image elements, with an allowlisted asset directory (none exist yet, so there is nothing to allowlist)
 - [ ] Safari: open an exported SVG through `<img>` and check it plays (not automated here; WebKit has had SMIL bugs in `<img>`)
 - [ ] Embed an exported SVG in a Pelican post on the blog and check the deployed page
 - [ ] Check golden frame hashes on a second machine or architecture (needs another machine)

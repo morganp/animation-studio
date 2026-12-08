@@ -18,3 +18,6 @@ animatio-core = { path = "../core", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 clap = { version = "4.6", features = ["derive"] }
+rmcp = { version = "=3.12.1", features = ["server", "transport-io", "macros"] }
+tokio = { version = "1.54", features = ["rt", "macros", "io-std"] }
+base64 = "0.22"

@@ -1,5 +1,9 @@
 //! Thin command line wrapper over animatio-core. Every command prints one
-//! JSON object on stdout and exits 0 on success, 1 on failure.
+//! JSON object on stdout and exits 0 on success, 1 on failure. The two
+//! exceptions are `guide`, which prints markdown, and `mcp`, which speaks the
+//! MCP protocol on stdout.
+
+mod mcp;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -7,6 +11,9 @@ use std::process::ExitCode;
 use animatio_core::{Format, Timeline, encode};
 use clap::{Parser, Subcommand, ValueEnum};
 use serde_json::{Value, json};
+
+/// The guide to writing a scene spec, shared by `guide` and the MCP server.
+pub(crate) const GUIDE: &str = include_str!("../../../docs/scene-spec.md");
 
 #[derive(Parser)]
 #[command(name = "animatio", version, about = "Render animations from a JSON scene spec")]
@@ -76,6 +83,18 @@ enum Command {
     },
     /// Print the JSON Schema of the scene spec.
     Schema,
+    /// Print the guide to writing a scene spec (markdown).
+    Guide,
+    /// Serve the Model Context Protocol on stdin and stdout.
+    Mcp {
+        /// Where files go when a call gives no output path.
+        /// Default: $ANIMATIO_OUTPUT_DIR, else ~/Documents/animatio.
+        #[arg(long)]
+        output_dir: Option<PathBuf>,
+        /// Refuse to write anywhere outside the output directory.
+        #[arg(long)]
+        restrict_output: bool,
+    },
 }
 
 fn failure(error: &animatio_core::Error) -> Value {
@@ -179,11 +198,34 @@ fn run(cli: Cli) -> Result<Value, Value> {
             write_png(&frame, &output)
         }
         Command::Schema => Ok(animatio_core::schema()),
+        Command::Guide | Command::Mcp { .. } => unreachable!("handled in main"),
     }
 }
 
 fn main() -> ExitCode {
-    let (value, code) = match run(Cli::parse()) {
+    let cli = Cli::parse();
+    match cli.command {
+        Command::Guide => {
+            print!("{GUIDE}");
+            return ExitCode::SUCCESS;
+        }
+        Command::Mcp { output_dir, restrict_output } => {
+            // stdout belongs to the protocol here, so problems go to stderr.
+            let served = output_dir
+                .map(Ok)
+                .unwrap_or_else(mcp::Config::default_output_dir)
+                .and_then(|output_dir| mcp::serve(mcp::Config { output_dir, restrict_output }));
+            return match served {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(message) => {
+                    eprintln!("animatio mcp: {message}");
+                    ExitCode::FAILURE
+                }
+            };
+        }
+        _ => {}
+    }
+    let (value, code) = match run(cli) {
         Ok(v) => (v, ExitCode::SUCCESS),
         Err(v) => (v, ExitCode::FAILURE),
     };
