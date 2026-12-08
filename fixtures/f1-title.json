@@ -1,0 +1,80 @@
+{
+  "version": 0,
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "fps": 30,
+    "duration": 3,
+    "background": "#ffffff"
+  },
+  "elements": [
+    {
+      "type": "text",
+      "id": "title",
+      "x": 320,
+      "y": 180,
+      "text": "Animatio Studio",
+      "fontSize": 48,
+      "fontWeight": "bold",
+      "anchor": "middle",
+      "fill": "#1f2937"
+    },
+    {
+      "type": "text",
+      "id": "subtitle",
+      "x": 320,
+      "y": 215,
+      "text": "animations for agents",
+      "fontSize": 20,
+      "anchor": "middle",
+      "fill": "#0f766e"
+    }
+  ],
+  "tracks": [
+    {
+      "target": "title",
+      "property": "opacity",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": 0
+        },
+        {
+          "t": 1,
+          "value": 1,
+          "ease": "easeInOut"
+        }
+      ]
+    },
+    {
+      "target": "title",
+      "property": "translateY",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": 40
+        },
+        {
+          "t": 1,
+          "value": 0,
+          "ease": "easeInOut"
+        }
+      ]
+    },
+    {
+      "target": "subtitle",
+      "property": "opacity",
+      "keyframes": [
+        {
+          "t": 1.2,
+          "value": 0
+        },
+        {
+          "t": 2,
+          "value": 1,
+          "ease": "easeInOut"
+        }
+      ]
+    }
+  ]
+}

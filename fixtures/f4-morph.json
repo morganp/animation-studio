@@ -1,0 +1,88 @@
+{
+  "version": 0,
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "fps": 30,
+    "duration": 2,
+    "background": "#ffffff",
+    "loop": true
+  },
+  "elements": [
+    {
+      "type": "rect",
+      "id": "shape",
+      "x": -60,
+      "y": -60,
+      "width": 120,
+      "height": 120,
+      "rx": 16,
+      "fill": "#c2410c",
+      "translateX": 320,
+      "translateY": 180,
+      "rotate": 90
+    }
+  ],
+  "tracks": [
+    {
+      "target": "shape",
+      "property": "rx",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": 60
+        },
+        {
+          "t": 1,
+          "value": 16,
+          "ease": "easeInOut"
+        },
+        {
+          "t": 2,
+          "value": 60,
+          "ease": "easeInOut"
+        }
+      ]
+    },
+    {
+      "target": "shape",
+      "property": "rotate",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": 0
+        },
+        {
+          "t": 1,
+          "value": 90,
+          "ease": "easeInOut"
+        },
+        {
+          "t": 2,
+          "value": 0,
+          "ease": "easeInOut"
+        }
+      ]
+    },
+    {
+      "target": "shape",
+      "property": "fill",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": "#0f766e"
+        },
+        {
+          "t": 1,
+          "value": "#c2410c",
+          "ease": "easeInOut"
+        },
+        {
+          "t": 2,
+          "value": "#0f766e",
+          "ease": "easeInOut"
+        }
+      ]
+    }
+  ]
+}

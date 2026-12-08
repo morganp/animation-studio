@@ -1,0 +1,15 @@
+[package]
+name = "animatio"
+description = "Command line interface for Animatio Studio"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "animatio"
+path = "src/main.rs"
+
+[dependencies]
+animatio-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+clap = { version = "4.6", features = ["derive"] }

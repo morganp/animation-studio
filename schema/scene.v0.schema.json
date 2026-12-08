@@ -1,0 +1,1038 @@
+{
+  "$defs": {
+    "Canvas": {
+      "additionalProperties": false,
+      "description": "Output size and timing.",
+      "properties": {
+        "background": {
+          "default": "#ffffff",
+          "description": "Background colour, \"#rgb\" or \"#rrggbb\". Default \"#ffffff\".",
+          "type": "string"
+        },
+        "duration": {
+          "description": "Duration in seconds, above 0 and at most 60.",
+          "format": "double",
+          "type": "number"
+        },
+        "fps": {
+          "description": "Frames per second, 1 to 60.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "description": "Height in pixels. Even, 16 to 1080.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "loop": {
+          "default": false,
+          "description": "Whether the animation is meant to loop (GIF and animated SVG output).",
+          "type": "boolean"
+        },
+        "width": {
+          "description": "Width in pixels. Even, 16 to 1920.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "fps",
+        "duration"
+      ],
+      "type": "object"
+    },
+    "Ease": {
+      "description": "Easing functions. All of them map onto SMIL and CSS timing functions.",
+      "oneOf": [
+        {
+          "enum": [
+            "linear"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "easeIn",
+          "description": "Cubic ease in.",
+          "type": "string"
+        },
+        {
+          "const": "easeOut",
+          "description": "Cubic ease out.",
+          "type": "string"
+        },
+        {
+          "const": "easeInOut",
+          "description": "Cubic ease in and out.",
+          "type": "string"
+        },
+        {
+          "const": "stepStart",
+          "description": "Jump to the new value at the start of the segment.",
+          "type": "string"
+        },
+        {
+          "const": "stepEnd",
+          "description": "Hold the old value, then jump at this keyframe.",
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "CSS style cubic-bezier control points [x1, y1, x2, y2], x in 0 to 1.",
+          "properties": {
+            "cubicBezier": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 4,
+              "minItems": 4,
+              "type": "array"
+            }
+          },
+          "required": [
+            "cubicBezier"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Element": {
+      "description": "One thing on the canvas. The `type` field selects the kind.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A rectangle, optionally with rounded corners.",
+          "properties": {
+            "alongPath": {
+              "description": "Id of a path element. This element is moved so that its own\n(0, 0) sits on that path at `pathProgress`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fill": {
+              "description": "Fill colour, \"#rgb\", \"#rrggbb\" or \"none\". Default black for\nrect, circle and text; \"none\" for line and path.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "height": {
+              "format": "double",
+              "type": "number"
+            },
+            "id": {
+              "description": "Unique name, needed only if a track or `alongPath` refers to\nthis element. Letters, digits, \"_\" and \"-\", starting with a letter.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opacity": {
+              "description": "Opacity from 0 to 1. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originX": {
+              "description": "X of the rotate and scale origin, in the element's own\ncoordinates. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originY": {
+              "description": "Y of the rotate and scale origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pathProgress": {
+              "description": "Position along `alongPath` from 0 (start) to 1 (end). Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rotate": {
+              "description": "Clockwise rotation in degrees about the origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rx": {
+              "description": "Corner radius. Default 0. A square with rx of half its side is a circle.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "scale": {
+              "description": "Uniform scale about the origin. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "stroke": {
+              "description": "Stroke colour, \"#rgb\", \"#rrggbb\" or \"none\". Default \"none\",\nexcept line and path which default to black.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "strokeWidth": {
+              "description": "Stroke width in pixels. Default 1. Caps and joins are round.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateX": {
+              "description": "Horizontal offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateY": {
+              "description": "Vertical offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "rect",
+              "type": "string"
+            },
+            "width": {
+              "format": "double",
+              "type": "number"
+            },
+            "x": {
+              "description": "Left edge.",
+              "format": "double",
+              "type": "number"
+            },
+            "y": {
+              "description": "Top edge.",
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A circle.",
+          "properties": {
+            "alongPath": {
+              "description": "Id of a path element. This element is moved so that its own\n(0, 0) sits on that path at `pathProgress`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "cx": {
+              "description": "Centre x.",
+              "format": "double",
+              "type": "number"
+            },
+            "cy": {
+              "description": "Centre y.",
+              "format": "double",
+              "type": "number"
+            },
+            "fill": {
+              "description": "Fill colour, \"#rgb\", \"#rrggbb\" or \"none\". Default black for\nrect, circle and text; \"none\" for line and path.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Unique name, needed only if a track or `alongPath` refers to\nthis element. Letters, digits, \"_\" and \"-\", starting with a letter.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opacity": {
+              "description": "Opacity from 0 to 1. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originX": {
+              "description": "X of the rotate and scale origin, in the element's own\ncoordinates. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originY": {
+              "description": "Y of the rotate and scale origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pathProgress": {
+              "description": "Position along `alongPath` from 0 (start) to 1 (end). Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "r": {
+              "description": "Radius.",
+              "format": "double",
+              "type": "number"
+            },
+            "rotate": {
+              "description": "Clockwise rotation in degrees about the origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "scale": {
+              "description": "Uniform scale about the origin. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "stroke": {
+              "description": "Stroke colour, \"#rgb\", \"#rrggbb\" or \"none\". Default \"none\",\nexcept line and path which default to black.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "strokeWidth": {
+              "description": "Stroke width in pixels. Default 1. Caps and joins are round.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateX": {
+              "description": "Horizontal offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateY": {
+              "description": "Vertical offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "circle",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "cx",
+            "cy",
+            "r"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A straight line.",
+          "properties": {
+            "alongPath": {
+              "description": "Id of a path element. This element is moved so that its own\n(0, 0) sits on that path at `pathProgress`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fill": {
+              "description": "Fill colour, \"#rgb\", \"#rrggbb\" or \"none\". Default black for\nrect, circle and text; \"none\" for line and path.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Unique name, needed only if a track or `alongPath` refers to\nthis element. Letters, digits, \"_\" and \"-\", starting with a letter.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opacity": {
+              "description": "Opacity from 0 to 1. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originX": {
+              "description": "X of the rotate and scale origin, in the element's own\ncoordinates. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originY": {
+              "description": "Y of the rotate and scale origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pathProgress": {
+              "description": "Position along `alongPath` from 0 (start) to 1 (end). Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rotate": {
+              "description": "Clockwise rotation in degrees about the origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "scale": {
+              "description": "Uniform scale about the origin. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "stroke": {
+              "description": "Stroke colour, \"#rgb\", \"#rrggbb\" or \"none\". Default \"none\",\nexcept line and path which default to black.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "strokeWidth": {
+              "description": "Stroke width in pixels. Default 1. Caps and joins are round.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateX": {
+              "description": "Horizontal offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateY": {
+              "description": "Vertical offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "line",
+              "type": "string"
+            },
+            "x1": {
+              "format": "double",
+              "type": "number"
+            },
+            "x2": {
+              "format": "double",
+              "type": "number"
+            },
+            "y1": {
+              "format": "double",
+              "type": "number"
+            },
+            "y2": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "x1",
+            "y1",
+            "x2",
+            "y2"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A path in SVG path syntax.",
+          "properties": {
+            "alongPath": {
+              "description": "Id of a path element. This element is moved so that its own\n(0, 0) sits on that path at `pathProgress`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "d": {
+              "description": "SVG path data, for example \"M 10 10 L 100 10\". Must start with a\nmove and contain at least one segment.",
+              "type": "string"
+            },
+            "drawProgress": {
+              "description": "Fraction of the path length that is drawn, 0 to 1. Default 1.\nAnimate from 0 to 1 for a draw-on effect.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "fill": {
+              "description": "Fill colour, \"#rgb\", \"#rrggbb\" or \"none\". Default black for\nrect, circle and text; \"none\" for line and path.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Unique name, needed only if a track or `alongPath` refers to\nthis element. Letters, digits, \"_\" and \"-\", starting with a letter.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opacity": {
+              "description": "Opacity from 0 to 1. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originX": {
+              "description": "X of the rotate and scale origin, in the element's own\ncoordinates. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originY": {
+              "description": "Y of the rotate and scale origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pathProgress": {
+              "description": "Position along `alongPath` from 0 (start) to 1 (end). Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rotate": {
+              "description": "Clockwise rotation in degrees about the origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "scale": {
+              "description": "Uniform scale about the origin. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "stroke": {
+              "description": "Stroke colour, \"#rgb\", \"#rrggbb\" or \"none\". Default \"none\",\nexcept line and path which default to black.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "strokeWidth": {
+              "description": "Stroke width in pixels. Default 1. Caps and joins are round.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateX": {
+              "description": "Horizontal offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateY": {
+              "description": "Vertical offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "path",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "d"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A single line of text in the bundled fonts (Inter, with Noto Sans SC\nfor CJK). Characters outside those fonts are rejected.",
+          "properties": {
+            "alongPath": {
+              "description": "Id of a path element. This element is moved so that its own\n(0, 0) sits on that path at `pathProgress`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "anchor": {
+              "$ref": "#/$defs/TextAnchor",
+              "default": "start",
+              "description": "Which part of the text sits at x. Default \"start\"."
+            },
+            "fill": {
+              "description": "Fill colour, \"#rgb\", \"#rrggbb\" or \"none\". Default black for\nrect, circle and text; \"none\" for line and path.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "fontSize": {
+              "description": "Font size in pixels.",
+              "format": "double",
+              "type": "number"
+            },
+            "fontWeight": {
+              "$ref": "#/$defs/FontWeight",
+              "default": "normal",
+              "description": "Default \"normal\"."
+            },
+            "id": {
+              "description": "Unique name, needed only if a track or `alongPath` refers to\nthis element. Letters, digits, \"_\" and \"-\", starting with a letter.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opacity": {
+              "description": "Opacity from 0 to 1. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originX": {
+              "description": "X of the rotate and scale origin, in the element's own\ncoordinates. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originY": {
+              "description": "Y of the rotate and scale origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pathProgress": {
+              "description": "Position along `alongPath` from 0 (start) to 1 (end). Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rotate": {
+              "description": "Clockwise rotation in degrees about the origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "scale": {
+              "description": "Uniform scale about the origin. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "stroke": {
+              "description": "Stroke colour, \"#rgb\", \"#rrggbb\" or \"none\". Default \"none\",\nexcept line and path which default to black.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "strokeWidth": {
+              "description": "Stroke width in pixels. Default 1. Caps and joins are round.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "text": {
+              "description": "The text. One line, no control characters.",
+              "type": "string"
+            },
+            "translateX": {
+              "description": "Horizontal offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateY": {
+              "description": "Vertical offset in pixels. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "text",
+              "type": "string"
+            },
+            "x": {
+              "description": "Anchor x.",
+              "format": "double",
+              "type": "number"
+            },
+            "y": {
+              "description": "Baseline y.",
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "type",
+            "x",
+            "y",
+            "text",
+            "fontSize"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A group of elements that share a transform and an opacity. Group opacity\napplies to the group as a whole, so it is the way to cross-fade scenes.",
+          "properties": {
+            "alongPath": {
+              "description": "Id of a path element to place this group on.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "children": {
+              "description": "Child elements in paint order.",
+              "items": {
+                "$ref": "#/$defs/Element"
+              },
+              "type": "array"
+            },
+            "id": {
+              "description": "Unique name, needed only if a track refers to this group.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "opacity": {
+              "description": "Opacity from 0 to 1. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originX": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "originY": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "pathProgress": {
+              "description": "Position along `alongPath` from 0 to 1. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "rotate": {
+              "description": "Clockwise rotation in degrees about the origin. Default 0.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "scale": {
+              "description": "Uniform scale about the origin. Default 1.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateX": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "translateY": {
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "const": "group",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "children"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "FontWeight": {
+      "enum": [
+        "normal",
+        "bold"
+      ],
+      "type": "string"
+    },
+    "Keyframe": {
+      "additionalProperties": false,
+      "description": "A value at a time.",
+      "properties": {
+        "ease": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ease"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Easing of the segment that arrives at this keyframe. Default \"linear\"."
+        },
+        "t": {
+          "description": "Time in seconds from the start of the scene.",
+          "format": "double",
+          "type": "number"
+        },
+        "value": {
+          "$ref": "#/$defs/Value",
+          "description": "A number, or a colour string for `fill` and `stroke`."
+        }
+      },
+      "required": [
+        "t",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Property": {
+      "description": "Properties a track can animate. Which ones apply depends on the element type.",
+      "enum": [
+        "x",
+        "y",
+        "width",
+        "height",
+        "rx",
+        "cx",
+        "cy",
+        "r",
+        "x1",
+        "y1",
+        "x2",
+        "y2",
+        "fontSize",
+        "opacity",
+        "fill",
+        "stroke",
+        "strokeWidth",
+        "translateX",
+        "translateY",
+        "rotate",
+        "scale",
+        "drawProgress",
+        "pathProgress"
+      ],
+      "type": "string"
+    },
+    "TextAnchor": {
+      "enum": [
+        "start",
+        "middle",
+        "end"
+      ],
+      "type": "string"
+    },
+    "Track": {
+      "additionalProperties": false,
+      "description": "Animates one property of one element through a list of keyframes.\nBefore the first keyframe the property holds the first value; after the\nlast it holds the last value.",
+      "properties": {
+        "keyframes": {
+          "description": "Keyframes in ascending time order.",
+          "items": {
+            "$ref": "#/$defs/Keyframe"
+          },
+          "type": "array"
+        },
+        "property": {
+          "$ref": "#/$defs/Property"
+        },
+        "target": {
+          "description": "Id of the element to animate.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target",
+        "property",
+        "keyframes"
+      ],
+      "type": "object"
+    },
+    "Value": {
+      "anyOf": [
+        {
+          "format": "double",
+          "type": "number"
+        },
+        {
+          "type": "string"
+        }
+      ],
+      "description": "A keyframe value."
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A complete scene: a canvas, a list of elements drawn in order (later\nelements are on top), and keyframe tracks that animate element properties.",
+  "properties": {
+    "canvas": {
+      "$ref": "#/$defs/Canvas"
+    },
+    "elements": {
+      "description": "Elements in paint order. The attributes written on an element are its\nstatic state; make that the most informative frame, since still\nrenders and non-animating viewers show exactly that.",
+      "items": {
+        "$ref": "#/$defs/Element"
+      },
+      "type": "array"
+    },
+    "tracks": {
+      "description": "Keyframe tracks. At most one track per (target, property).",
+      "items": {
+        "$ref": "#/$defs/Track"
+      },
+      "type": "array"
+    },
+    "version": {
+      "description": "Spec version. Must be 0.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "canvas",
+    "elements"
+  ],
+  "title": "Scene",
+  "type": "object"
+}

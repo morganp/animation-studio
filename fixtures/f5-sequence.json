@@ -1,0 +1,280 @@
+{
+  "version": 0,
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "fps": 30,
+    "duration": 6,
+    "background": "#ffffff"
+  },
+  "elements": [
+    {
+      "type": "group",
+      "id": "scene1",
+      "opacity": 0,
+      "children": [
+        {
+          "type": "text",
+          "id": "s1-title",
+          "x": 320,
+          "y": 180,
+          "text": "Animatio Studio",
+          "fontSize": 48,
+          "fontWeight": "bold",
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "text",
+          "id": "s1-subtitle",
+          "x": 320,
+          "y": 215,
+          "text": "animations for agents",
+          "fontSize": 20,
+          "anchor": "middle",
+          "fill": "#0f766e"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "scene2",
+      "opacity": 0,
+      "children": [
+        {
+          "type": "line",
+          "x1": 120,
+          "y1": 300,
+          "x2": 520,
+          "y2": 300,
+          "stroke": "#1f2937",
+          "strokeWidth": 1
+        },
+        {
+          "type": "rect",
+          "id": "s2-bar0",
+          "x": 136,
+          "y": 228,
+          "width": 48,
+          "height": 72,
+          "fill": "#0f766e"
+        },
+        {
+          "type": "text",
+          "x": 160,
+          "y": 322,
+          "text": "A",
+          "fontSize": 14,
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "text",
+          "id": "s2-value0",
+          "x": 160,
+          "y": 220,
+          "text": "3",
+          "fontSize": 14,
+          "fontWeight": "bold",
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "rect",
+          "id": "s2-bar1",
+          "x": 216,
+          "y": 132,
+          "width": 48,
+          "height": 168,
+          "fill": "#c2410c"
+        },
+        {
+          "type": "text",
+          "x": 240,
+          "y": 322,
+          "text": "B",
+          "fontSize": 14,
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "text",
+          "id": "s2-value1",
+          "x": 240,
+          "y": 124,
+          "text": "7",
+          "fontSize": 14,
+          "fontWeight": "bold",
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "rect",
+          "id": "s2-bar2",
+          "x": 296,
+          "y": 180,
+          "width": 48,
+          "height": 120,
+          "fill": "#0f766e"
+        },
+        {
+          "type": "text",
+          "x": 320,
+          "y": 322,
+          "text": "C",
+          "fontSize": 14,
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "text",
+          "id": "s2-value2",
+          "x": 320,
+          "y": 172,
+          "text": "5",
+          "fontSize": 14,
+          "fontWeight": "bold",
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "rect",
+          "id": "s2-bar3",
+          "x": 376,
+          "y": 84,
+          "width": 48,
+          "height": 216,
+          "fill": "#c2410c"
+        },
+        {
+          "type": "text",
+          "x": 400,
+          "y": 322,
+          "text": "D",
+          "fontSize": 14,
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "text",
+          "id": "s2-value3",
+          "x": 400,
+          "y": 76,
+          "text": "9",
+          "fontSize": 14,
+          "fontWeight": "bold",
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "rect",
+          "id": "s2-bar4",
+          "x": 456,
+          "y": 204,
+          "width": 48,
+          "height": 96,
+          "fill": "#0f766e"
+        },
+        {
+          "type": "text",
+          "x": 480,
+          "y": 322,
+          "text": "E",
+          "fontSize": 14,
+          "anchor": "middle",
+          "fill": "#1f2937"
+        },
+        {
+          "type": "text",
+          "id": "s2-value4",
+          "x": 480,
+          "y": 196,
+          "text": "4",
+          "fontSize": 14,
+          "fontWeight": "bold",
+          "anchor": "middle",
+          "fill": "#1f2937"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "id": "scene3",
+      "children": [
+        {
+          "type": "text",
+          "x": 320,
+          "y": 190,
+          "text": "Done ✓ 完成 Ünïcödé",
+          "fontSize": 32,
+          "anchor": "middle",
+          "fill": "#1f2937"
+        }
+      ]
+    }
+  ],
+  "tracks": [
+    {
+      "target": "scene1",
+      "property": "opacity",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": 1
+        },
+        {
+          "t": 1.8,
+          "value": 1
+        },
+        {
+          "t": 2.2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "target": "scene2",
+      "property": "opacity",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": 0
+        },
+        {
+          "t": 1.8,
+          "value": 0
+        },
+        {
+          "t": 2.2,
+          "value": 1
+        },
+        {
+          "t": 3.8,
+          "value": 1
+        },
+        {
+          "t": 4.2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "target": "scene3",
+      "property": "opacity",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": 0
+        },
+        {
+          "t": 3.8,
+          "value": 0
+        },
+        {
+          "t": 4.2,
+          "value": 1
+        }
+      ]
+    }
+  ]
+}

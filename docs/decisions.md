@@ -1,0 +1,102 @@
+# Decisions
+
+Status: D4 (Rust) confirmed 2026-12-08. The rest are accepted as working decisions for M0 and stay open to change. Evidence is in `research.md`.
+
+## D1. Interface: core library + CLI first, MCP wrapper second
+
+CLI is trivial to test and usable by any agent with Bash. The MCP wrapper is a thin layer over the same core and comes once the spec is stable. Same split as typesetter.
+
+## D2. Input model: declarative JSON scene spec
+
+No agent-supplied code, HTML, or scripts. The spec is validated against a JSON Schema with `additionalProperties: false` and hard caps.
+
+The implemented v0 spec is `crates/core/src/spec.rs`, with its JSON Schema in `schema/scene.v0.schema.json` and examples in `fixtures/*.json`. It has `canvas`, `elements` (rect, circle, line, path, text, group) and `tracks`. `presets` and `scenes` are not in v0: groups with opacity tracks already express scene cross-fades, so both are left as later sugar.
+
+Original sketch, kept for the record:
+
+```json
+{
+  "canvas": { "width": 640, "height": 360, "fps": 30, "duration": 3.0, "background": "#ffffff" },
+  "elements": [
+    { "id": "title", "type": "text", "text": "Animatio Studio", "x": 320, "y": 180,
+      "fontSize": 48, "fontWeight": "bold", "anchor": "middle", "fill": "#1f2937" }
+  ],
+  "tracks": [
+    { "target": "title", "property": "opacity",
+      "keyframes": [ { "t": 0, "value": 0 }, { "t": 1, "value": 1, "ease": "easeInOutCubic" } ] }
+  ],
+  "presets": [ { "target": "title", "use": "slideUp", "start": 0, "duration": 1, "distance": 40 } ],
+  "scenes": []
+}
+```
+
+Constraint: the spec stays inside what SVG can express (see D5), so one spec compiles to both video and animated SVG.
+
+## D3. Render engine: SVG as the intermediate form, rasterised by resvg
+
+Pipeline: spec, to a resolved scene at time t, to an SVG tree, to pixels via resvg and tiny-skia, to ffmpeg.
+
+Why:
+- Three of the four non-browser trials scored 4 or above with the same shape of engine, and two of them already use resvg.
+- The SVG tree for a frame and the animated SVG export share one set of rendering semantics.
+- usvg converts text to outlines, which the self-contained animated SVG needs.
+- No browser, no code execution, deterministic across thread counts.
+
+Rejected:
+- **Headless Chrome**: best text, but a 755 MB dependency, determinism that hangs on one compositor flag, and a large attack surface for untrusted input.
+- **Manim (CE and GL)**: heavy, LaTeX needed for basics, imperative model fits badly behind a spec, and no primitives for timing or block diagrams. This also answers the SecondBrain action `investigate-3blue1brown-manim-animation-library` for this tool. Manim may still suit hand-written maths explainers outside it.
+- **rsvg-convert per frame**: 10 to 60x slower than in-process resvg.
+
+## D4. Language: Rust (confirmed)
+
+Rust and Python (skia-python) both work. Python scored slightly higher in the trial and would be quicker to build.
+
+Rust is proposed because:
+- A single 5 MB binary is the least setup for other agents. Python needs an 85 MB venv.
+- resvg, usvg and tiny-skia are native Rust, so the SVG intermediate (D3) and text-to-path come without bindings.
+- Parallel frame rendering was hash-identical across thread counts.
+- rmcp is production grade for the MCP wrapper.
+
+Costs accepted: slower compile cycles, every primitive hand built, font fallback needs work (D6).
+
+If build speed matters more than distribution, pick Python with skia-python instead. The spec, fixtures and tests carry over unchanged.
+
+## D5. Output formats
+
+- Default: MP4, H.264, yuv420p, `+faststart`, even dimensions.
+- First class: GIF (ffmpeg palettegen plus paletteuse) and self-contained animated SVG (SMIL, text as paths, no JavaScript).
+- Later, optional: WebM VP9, APNG, animated WebP, Lottie export.
+- ffmpeg is a required external dependency for video and GIF. APNG can be in process.
+- gifski is not bundled (AGPL). It may be supported as an optional external binary.
+
+## D6. Fonts: bundle a pinned font set
+
+Host fonts made fallback machine dependent in every engine. Bundle one Latin family and one wide-coverage fallback, load only those by default, and use cosmic-text for per-run fallback if usvg alone is not enough. Host fonts are opt in and documented as non-deterministic across machines.
+
+Chosen in M0: Inter Regular and Bold (v4.1) and Noto Sans SC Regular (subset OTF), all SIL OFL 1.1, compiled into the binary. Licence texts sit next to the fonts in `crates/core/assets/fonts/`.
+
+How it works: each text is split into runs by which bundled font covers each character, Inter first. Each run is written as a `tspan` with an explicit family, and a custom usvg `FontResolver` maps families to the bundled faces with fallback switched off. So Latin stays in Inter next to CJK, which the usvg default fallback did not manage in the trial. cosmic-text was not needed.
+
+A character that no bundled font covers (emoji, for example) is a validation error, not tofu.
+
+Cost: the release binary is 13 MB, of which the CJK font is 8 MB. There is no bold CJK face; bold CJK text uses the regular weight.
+
+## D7. Output delivery: file paths
+
+Write to a caller-supplied path or a default output directory. Return path, mime, bytes, width, height, fps, frames, sha256. The MCP wrapper adds a `resource_link` and an optional PNG poster frame. Never base64 video.
+
+## D8. Limits and safety defaults
+
+Proposed caps, configurable downward only by the caller: 1920x1080, 60 fps, 60 s, 3600 frames, 500 elements, 1 MB spec. Image layers only from an allowlisted asset directory. No network access at any point.
+
+## D9. Determinism and tests
+
+- Render is a pure function of (spec, t). Randomness is seeded and resolved at compile time.
+- Golden tests hash raw frames for selected t, and check frame count, duration and dimensions. Hash frames, not containers.
+- Borrowed from the Animate skill: a contact sheet output (grid of sampled frames as one PNG) so a calling agent can check a render cheaply before asking for the full file.
+
+## Deferred
+
+- Timing-diagram layer (WaveDrom-style signals lowering into the core spec) for AXI and handshake explainers.
+- Maths typesetting. Possible route: Typst to SVG, shared with typesetter if it picks Typst. Not researched.
+- Chrome backend as an opt-in for rich HTML layouts. Not planned.
