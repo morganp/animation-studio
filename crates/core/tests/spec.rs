@@ -54,7 +54,7 @@ fn assert_rejected(spec: &Value, path: &str) {
 #[test]
 fn all_fixtures_are_valid() {
     let all = fixtures();
-    assert_eq!(all.len(), 8, "expected eight fixtures");
+    assert_eq!(all.len(), 9, "expected nine fixtures");
     for (name, json) in all {
         if let Err(e) = animatio_core::parse_document(&json) {
             panic!("{name} is invalid:\n{e}");
@@ -328,7 +328,7 @@ fn caps_are_enforced() {
 
 #[test]
 fn stills_are_deterministic_and_sized() {
-    // f7 and f8 are diagrams, which size their own canvas; tests/explain.rs covers them.
+    // f7 to f9 are diagrams, which size their own canvas; tests/explain.rs covers them.
     for (name, json) in fixtures().into_iter().filter(|(name, _)| name.as_str() < "f7") {
         let scene = parse(&json).unwrap();
         let a = render_still(&scene).unwrap();

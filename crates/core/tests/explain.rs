@@ -212,7 +212,7 @@ fn flow_builds_up_and_ends_at_the_static_state() {
 
 #[test]
 fn diagrams_export_to_animated_svg() {
-    for name in ["f7-timing", "f8-flow"] {
+    for name in ["f7-timing", "f8-flow", "f9-timing-scroll"] {
         let json = std::fs::read_to_string(root().join("fixtures").join(format!("{name}.json"))).unwrap();
         let timeline = compile(&parse_document(&json).unwrap()).unwrap();
         let svg = smil::to_svg(&timeline).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -230,4 +230,89 @@ fn checked_in_diagram_schemas_are_current() {
             "schema/{name}.v0.schema.json is stale; run: cargo run -p animatio -- schema --kind {name} > schema/{name}.v0.schema.json"
         );
     }
+}
+
+fn scrolling(animation: Value) -> Value {
+    let mut doc = timing_doc();
+    doc["signals"][0]["wave"] = json!("p.......");
+    doc["signals"][1]["wave"] = json!("01010100");
+    doc["signals"][2]["wave"] = json!("00110010");
+    doc["signals"][2]["data"] = json!([]);
+    doc["animation"] = animation;
+    doc
+}
+
+#[test]
+fn scroll_slides_the_waves_past_a_fixed_now_line() {
+    let timeline = compile(&lower(scrolling(json!({ "scroll": true, "window": 4, "speed": 2 }))).unwrap()).unwrap();
+    let (w, h) = (timeline.canvas.width, timeline.canvas.height);
+    // Eight cycles at two a second, then the default one second hold.
+    assert_eq!(timeline.canvas.duration, 5.0);
+    let ink = |frame: &animatio_core::Frame, from: u32, to: u32| {
+        (from..to).any(|x| (0..h).any(|y| pixel(frame, x, y) == [0x1f, 0x29, 0x37]))
+    };
+    let names = 60;
+    let start = timeline.render(0.0).unwrap();
+    assert!(ink(&start, 0, names), "names show from the first frame");
+    assert!(!ink(&start, names, w), "nothing is in the window yet");
+    let mid = timeline.render(2.0).unwrap();
+    assert!(ink(&mid, names, w), "waves are flowing");
+    // Names stay where they are and nothing leaks into the name column.
+    for t in [0.0, 1.0, 2.5, 4.0, 5.0] {
+        let frame = timeline.render(t).unwrap();
+        let background = [255, 255, 255];
+        let right_margin = (w - 10..w).all(|x| (0..h).all(|y| pixel(&frame, x, y) == background));
+        assert!(right_margin, "waves are hidden right of the now line at {t}");
+    }
+    // Waves move: two frames a second apart differ inside the window.
+    assert_ne!(timeline.render(2.0).unwrap().rgba(), timeline.render(2.5).unwrap().rgba());
+    // The still shows the first window of cycles, which has waves in it.
+    assert!(ink(&timeline.render_still().unwrap(), names, w));
+    // After the sweep the picture holds.
+    assert_eq!(timeline.render(4.5).unwrap().rgba(), timeline.render(5.0).unwrap().rgba());
+}
+
+#[test]
+fn repeat_scrolls_forever_and_closes_the_loop() {
+    let scene = lower(scrolling(json!({ "scroll": true, "repeat": true, "window": 4, "speed": 2 }))).unwrap();
+    assert!(scene.canvas.looping);
+    let timeline = compile(&scene).unwrap();
+    assert_eq!(timeline.canvas.duration, 4.0, "eight cycles at two a second");
+    let first = timeline.render(0.0).unwrap();
+    // The window is full from the first frame: no empty start in a loop.
+    let (w, h) = (timeline.canvas.width, timeline.canvas.height);
+    assert!((60..w).any(|x| (0..h).any(|y| pixel(&first, x, y) == [0x1f, 0x29, 0x37])));
+    // The frame after the last is the first one again.
+    // Equal up to a pixel or two where the round end cap of the first copy's
+    // lines overlaps the round start cap of the second copy's.
+    let last = timeline.render(timeline.canvas.duration).unwrap();
+    let off = first.rgba().iter().zip(last.rgba()).filter(|(a, b)| a.abs_diff(**b) > 0).count();
+    let worst = first.rgba().iter().zip(last.rgba()).map(|(a, b)| a.abs_diff(*b)).max().unwrap();
+    assert!(off <= 12 && worst <= 100, "{off} values differ by up to {worst}");
+    assert_ne!(timeline.render(1.0).unwrap().rgba(), first.rgba());
+    // The speed is adjusted to a whole number of frames.
+    let odd = compile(&lower(scrolling(json!({ "scroll": true, "repeat": true, "speed": 1.7 }))).unwrap()).unwrap();
+    assert_eq!((odd.canvas.duration * 30.0).fract(), 0.0);
+    // The SVG export loops forever.
+    assert!(smil::to_svg(&timeline).unwrap().contains("repeatCount=\"indefinite\""));
+}
+
+#[test]
+fn scroll_options_are_checked() {
+    let with = |animation: Value| problems(scrolling(animation));
+    assert!(with(json!({ "window": 4 })).contains("animation.window: only used with scroll"));
+    assert!(with(json!({ "speed": 2 })).contains("animation.speed: only used with scroll"));
+    assert!(with(json!({ "repeat": true })).contains("animation.repeat: only used with scroll"));
+    assert!(with(json!({ "scroll": true, "reveal": true })).contains("animation.reveal"));
+    assert!(with(json!({ "scroll": true, "duration": 5 })).contains("animation.duration: not used with scroll"));
+    assert!(with(json!({ "scroll": true, "window": 1 })).contains("animation.window: must be from 2 to 64"));
+    assert!(with(json!({ "scroll": true, "speed": 0.1 })).contains("animation.speed"));
+    assert!(with(json!({ "scroll": true, "speed": 21 })).contains("animation.speed"));
+    assert!(with(json!({ "scroll": true, "repeat": true, "window": 9 })).contains("cannot exceed the wave length (8"));
+    // Slow enough to pass the 60 second limit.
+    let mut long = scrolling(json!({ "scroll": true, "speed": 0.25 }));
+    long["signals"][0]["wave"] = json!("p".repeat(40));
+    assert!(problems(long).contains("more than 60"));
+    // A window wider than the wave still lowers: the wave flows in and stops.
+    lower(scrolling(json!({ "scroll": true, "window": 20 }))).unwrap();
 }

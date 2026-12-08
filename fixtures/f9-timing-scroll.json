@@ -1,0 +1,13 @@
+{
+  "kind": "timing",
+  "version": 0,
+  "title": "AXI4-Stream, running",
+  "signals": [
+    { "name": "ACLK",   "wave": "p........." },
+    { "name": "TVALID", "wave": "01....0.10", "color": "#0f766e" },
+    { "name": "TREADY", "wave": "0.1.01....", "color": "#c2410c" },
+    { "name": "TDATA",  "wave": "x=.==.x.=x", "data": ["D0", "D1", "D2", "D3"] },
+    { "name": "TLAST",  "wave": "0...1.0.10" }
+  ],
+  "animation": { "scroll": true, "window": 8, "speed": 2 }
+}

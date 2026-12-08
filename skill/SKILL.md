@@ -20,7 +20,7 @@ Never skip step 4. A spec that validates can still look wrong.
 
 ## Timing diagrams and block diagrams
 
-Do not draw these by hand. A document with `"kind": "timing"` takes WaveDrom-style wave strings (`"wave": "01..0."`) and a document with `"kind": "flow"` takes nodes on a grid and edges between them. Both lay themselves out and animate as a reveal. The guide's "Diagrams" section has the format. Every command works on them. `animatio lower diagram.json` prints the plain scene they turn into, if you need to edit beyond what the diagram form allows.
+Do not draw these by hand. A document with `"kind": "timing"` takes WaveDrom-style wave strings (`"wave": "01..0."`) and a document with `"kind": "flow"` takes nodes on a grid and edges between them. Both lay themselves out and animate as a reveal. For a timing diagram that should look like a simulation running, add `"animation": { "scroll": true }` (waves slide left past a fixed "now" line; `"repeat": true` makes it loop forever for periodic waves). The guide's "Diagrams" section has the format. Every command works on them. `animatio lower diagram.json` prints the plain scene they turn into, if you need to edit beyond what the diagram form allows.
 
 ## Choosing a format
 

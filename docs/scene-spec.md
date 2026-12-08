@@ -177,6 +177,8 @@ Each `wave` has one character per clock cycle, in the WaveDrom style:
 - A signal may set `color`. Names are at most 32 characters, bus labels 24.
 - `markers`: vertical lines at `at`, counted in cycles from the left edge (3 is the boundary before the fourth cycle, 3.5 its middle), with an optional `label` below.
 - The diagram is revealed from left to right behind a cursor, then held. `animation`: `reveal` (default true), `duration` in seconds (default 0.35 per cycle, between 2 and 20, plus the hold), `hold` (default 1).
+- **Scrolling, as if a simulation were running.** `"animation": { "scroll": true }` keeps the names in place and slides the waves left past a fixed red "now" line at the right edge, so the picture builds from the right like a scope trace. `window` is how many cycles are on screen at once (2 to 64, default the wave length but at most 12) and `speed` is cycles per second (0.25 to 20, default 2). The animation lasts as long as the wave needs to pass at that speed, plus `hold`. The still frame shows the first window of cycles. `scroll` cannot be combined with `reveal` or `duration`.
+- **Endless scrolling.** Add `"repeat": true` to scroll forever: the wave is tiled end to start, the window is full from the first frame, and the animation loops (GIF and SVG repeat). The wave must end in the state it begins in, as a clock or a repeating transfer does (for example `"01010100"` and not `"01010101"`), or a step shows at the seam. `window` cannot exceed the wave length, and `hold` is not used. The speed is adjusted slightly so the loop is a whole number of frames.
 - Each cycle is 40 pixels wide, less if the wave is long. Many bus values on many signals can exceed the element limit; the error says so.
 
 ### Flow diagram: `"kind": "flow"`

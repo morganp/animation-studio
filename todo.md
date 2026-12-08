@@ -63,6 +63,11 @@
 - [x] AXI4-Stream handshake as fixtures f7 (timing) and f8 (flow), in the golden hashes and the browser SVG comparison
 - [x] Guide, README and skill cover the diagram forms
 
+## After v0.5.0
+- [x] Timing diagrams: `animation.scroll` (waves slide past a fixed "now" line, like a running simulator), `window`, `speed`, and `repeat` for endless periodic waves that loop; fixture f9
+- [x] Commit and tag v0.6.0
+- [ ] Scroll: pause on each marker, and a "now" cursor that follows a chosen signal edge, for walking through a handshake
+
 ## Later
 - [ ] Timing: WaveDrom gaps (`|`), groups, `edge` arrows between signals, per-signal `period` and `phase`, and accepting WaveJSON as written (it is JSON5, not strict JSON)
 - [ ] Timing: step through transfers one at a time (pause at each marker) instead of one continuous sweep

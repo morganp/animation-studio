@@ -148,6 +148,14 @@ Checked: Chrome and Firefox render the export to within SSIM 0.9988 of the video
 - Errors refer to the diagram (`signals[1].wave`), not to generated elements. A diagram that lowers past the scene limits is reported as too large. Any other failure of a lowered scene is reported as a render error, because it is a bug in the lowering, not in the input.
 - Diagram text is laid out with an estimated width (0.62 em per ASCII character, 1.05 em otherwise), since the engine does not measure text before layout. It is generous, so labels fit but boxes can be wider than needed.
 
+## D15. Scrolling timing diagrams
+
+- `animation.scroll` is a second animation mode for `kind: timing`, not a new kind. Waves live in a group whose `translateX` is animated; two background-coloured rects hide the waves left of the names and right of a fixed "now" line, and the names and the line are drawn on top. Like the reveal curtain (D14) this needs no clip, so it exports to SMIL unchanged, and the cost is the same: a diagram cannot sit on a non-uniform background.
+- The motion is linear, at a constant cycles-per-second `speed`. It is a simulation view, so constant speed is the point. The duration is derived from the speed, so `duration` is rejected rather than silently ignored.
+- Without `repeat` the waves start off screen to the right and end with the last cycle at the "now" line. The still shows the first window, which is the most informative static view of a wave longer than the window.
+- `repeat` draws the wave twice, end to start, and scrolls by exactly one wave length, so the first frame equals the frame after the last. It cannot check that the wave ends where it begins, so the guide says so. The duration is rounded to a whole number of frames, which makes the speed slightly different from the one asked for.
+- Known imperfection: where the two copies meet, their round line caps overlap and can darken one or two pixels. The test allows for it.
+
 ## Deferred
 
 - Timing-diagram layer (WaveDrom-style signals lowering into the core spec) for AXI and handshake explainers.

@@ -74,6 +74,8 @@ A block and arrow diagram ([fixtures/f8-flow.json](fixtures/f8-flow.json)):
 
 The timing form covers levels, clocks, unknown, high impedance and labelled bus values. It is not a full WaveDrom: gaps, groups and edge arrows are not supported.
 
+Add `"animation": { "scroll": true }` to a timing diagram and the waves slide left past a fixed "now" line, like a simulator running ([fixtures/f9-timing-scroll.json](fixtures/f9-timing-scroll.json)). With `"repeat": true` it scrolls forever, for periodic waves, and loops as a GIF or SVG.
+
 ## Use from an agent over MCP
 
 `animatio mcp` is a stdio MCP server. Register it with Claude Code for every project:

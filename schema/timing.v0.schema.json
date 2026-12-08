@@ -75,10 +75,41 @@
             "null"
           ]
         },
+        "repeat": {
+          "description": "With `scroll`: run forever. The wave is tiled end to start, so it\nmust end in the state it begins in, as a clock or a repeating\ntransfer does. Makes a looping animation; `hold` is not used and\n`window` cannot exceed the wave length. Default false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "reveal": {
           "description": "Reveal the waves from left to right. Default true. If false the\nresult is a still held for `duration`.",
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "scroll": {
+          "description": "Scroll the waves left past a fixed \"now\" line at the right edge, as if\na simulation were running, instead of revealing them. Names stay in\nplace. The still frame shows the first `window` cycles. Default false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "speed": {
+          "description": "With `scroll`: cycles passing the \"now\" line per second, 0.25 to 20.\nDefault 2.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "window": {
+          "description": "With `scroll`: how many cycles are visible at once, 2 to 64. Default:\nthe wave length, at most 12.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
             "null"
           ]
         }

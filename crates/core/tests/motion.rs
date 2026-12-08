@@ -17,8 +17,9 @@ fn fixture(name: &str) -> Timeline {
     compile(&parse_document(&json).unwrap()).unwrap()
 }
 
-const FIXTURES: [&str; 8] = [
+const FIXTURES: [&str; 9] = [
     "f1-title", "f2-bars", "f3-draw", "f4-morph", "f5-sequence", "f6-pathmorph", "f7-timing", "f8-flow",
+    "f9-timing-scroll",
 ];
 
 fn blank(frame: &animatio_core::Frame) -> bool {
