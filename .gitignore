@@ -2,3 +2,4 @@
 /scratch/
 /out/
 .DS_Store
+/tools/svg-check/node_modules/

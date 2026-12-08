@@ -113,6 +113,22 @@ Proposed caps, configurable downward only by the caller: 1920x1080, 60 fps, 60 s
 - `-fflags +bitexact` and no metadata, so the same spec gives the same bytes with the same ffmpeg build. A different ffmpeg version may give different bytes; frame hashes are the stable contract.
 - Output is written to a temporary sibling file and renamed, so a failed render never leaves a partial file at the requested path.
 
+## D12. Animated SVG export (M2)
+
+One spec compiles to video and to SMIL. The SVG has no script, no external reference, no font and no `style`; a test enforces that list.
+
+- **Transforms**: an `animateTransform` replaces the whole `transform` of its parent, so each animated transform gets a group of its own, nested in the order along-path, translate x, translate y, rotate, scale. Static transforms between them are folded together.
+- **Eases** go straight into `keySplines`, since every ease is a cubic bezier.
+- **Steps**: SMIL has no per-segment step mode, so a step is a hold followed by a ramp lasting 1/100000 of the duration. That is far below one frame.
+- **Colour**: SMIL mixes in sRGB and the video renderer in Oklab, so colour tracks are sampled into 12 linear steps per segment.
+- **Motion along a path** is sampled into 24 linear translate steps per segment, not `animateMotion`, whose `keyPoints` support has been uneven across browsers.
+- **Text** becomes glyph outlines made with the same shaping as the video renderer. A font size track becomes a scale of outlines made at the largest size.
+- **Draw-on**: `stroke-dashoffset` runs linearly from length + stroke width to 0 with a gap of length + 2 x stroke width. That keeps the round cap of the hidden part out of sight at progress 0 without a special case, so SMIL can animate it. The video renderer uses the same formula.
+- **Timing**: every animation spans the whole duration with explicit holds, and either repeats forever (`canvas.loop`) or freezes on the last value.
+- **Refused**: draw progress on a morphing path, draw progress with an animated stroke width, and following a path that is itself morphing. Each needs the product of two animated values, which SMIL cannot express. The video formats handle all three.
+
+Checked: Chrome and Firefox render the export to within SSIM 0.9988 of the video frames across all fixtures (`tools/svg-check`), and it animates inside `<img>` in Chrome. Not checked: Safari, and a deployed Pelican page.
+
 ## Deferred
 
 - Timing-diagram layer (WaveDrom-style signals lowering into the core spec) for AXI and handshake explainers.

@@ -38,11 +38,13 @@
 - [x] Benchmark f1 to f6; results in `docs/research.md`
 
 ## M2 Animated SVG (tag v0.3.0)
-- [ ] Compile spec to self-contained SMIL SVG, text as paths
-- [ ] Base attributes set to the most informative frame, so static renderers show a useful still
-- [ ] Validate `values` and `keyTimes` counts on every `<animate>`
-- [ ] Test in Chrome, Firefox and Safari via `<img>`; test in a Pelican post
-- [ ] Check video frames against the SVG export at sampled times
+- [x] Compile a timeline to self-contained SMIL SVG, text as outlines (`animatio render x.json -o x.svg`)
+- [x] Static attributes are the still, so viewers without SMIL show a useful picture (checked with resvg and rsvg-convert)
+- [x] Test that `values`, `keyTimes` and `keySplines` counts agree on every animation
+- [x] Compare the SVG in Chrome against video frames at 7 times per fixture (`tools/svg-check`): worst SSIM 0.9988
+- [x] Same comparison in Firefox at one time per fixture: worst SSIM 0.9996
+- [x] Confirm the SVG animates inside `<img>` in Chrome
+- [x] Refuse, with a clear message, the three combinations SMIL cannot express
 
 ## M3 MCP wrapper (tag v0.4.0)
 - [ ] rmcp server (pinned version) over the same core: `render`, `validate`, `contact_sheet`
@@ -56,6 +58,8 @@
 - [ ] Example: AXI handshake animation
 
 ## Later
+- [ ] Safari: open an exported SVG through `<img>` and check it plays (not automated here; WebKit has had SMIL bugs in `<img>`)
+- [ ] Embed an exported SVG in a Pelican post on the blog and check the deployed page
 - [ ] Check golden frame hashes on a second machine or architecture (needs another machine)
 - [ ] Re-run the benchmark on an idle machine (load average was 8 when measured)
 - [ ] WebM, APNG, animated WebP, Lottie export

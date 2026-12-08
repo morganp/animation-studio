@@ -77,6 +77,16 @@ fn renders_frame_sheet_and_video() {
     assert_eq!((json["frames"].as_u64(), json["mime"].as_str()), (Some(90), Some("video/mp4")));
     assert_eq!(json["sha256"].as_str().unwrap().len(), 64);
     assert_eq!(std::fs::metadata(&video).unwrap().len(), json["bytes"].as_u64().unwrap());
+
+    // Animated SVG needs no ffmpeg at all.
+    let svg = tmp("bars.svg");
+    let (ok, json) = run(
+        &["render", "fixtures/f2-bars.json", "-o", svg.to_str().unwrap()],
+        &[("ANIMATIO_FFMPEG", "/nonexistent/ffmpeg")],
+    );
+    assert!(ok, "{json}");
+    assert_eq!(json["mime"], "image/svg+xml");
+    assert!(std::fs::read_to_string(&svg).unwrap().contains("<animate "));
 }
 
 #[test]

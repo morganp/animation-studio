@@ -19,6 +19,7 @@ struct Cli {
 enum OutputFormat {
     Mp4,
     Gif,
+    Svg,
 }
 
 #[derive(Subcommand)]
@@ -29,7 +30,7 @@ enum Command {
         spec: PathBuf,
     },
     /// Render the animation to a file. The format comes from --format or
-    /// the output extension (.mp4, .gif).
+    /// the output extension (.mp4, .gif, .svg).
     Render {
         /// Path to the scene spec JSON.
         spec: PathBuf,
@@ -121,13 +122,15 @@ fn format_for(format: Option<OutputFormat>, output: &Path) -> Result<Format, Val
         return Ok(match format {
             OutputFormat::Mp4 => Format::Mp4,
             OutputFormat::Gif => Format::Gif,
+            OutputFormat::Svg => Format::Svg,
         });
     }
     match output.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
         Some("mp4") => Ok(Format::Mp4),
         Some("gif") => Ok(Format::Gif),
+        Some("svg") => Ok(Format::Svg),
         _ => Err(message(format!(
-            "cannot tell the format from {}; use an .mp4 or .gif extension, or --format",
+            "cannot tell the format from {}; use an .mp4, .gif or .svg extension, or --format",
             output.display()
         ))),
     }

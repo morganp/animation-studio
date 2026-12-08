@@ -14,13 +14,15 @@ use sha2::{Digest, Sha256};
 use crate::Error;
 use crate::compile::Timeline;
 
-/// Output formats that need ffmpeg.
+/// Output formats. MP4 and GIF need ffmpeg; SVG does not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
     /// H.264 in MP4, yuv420p, tagged BT.709. Plays everywhere.
     Mp4,
     /// GIF with a palette built from the whole animation.
     Gif,
+    /// Self-contained animated SVG (SMIL, no script, text as outlines).
+    Svg,
 }
 
 impl Format {
@@ -28,6 +30,7 @@ impl Format {
         match self {
             Format::Mp4 => "video/mp4",
             Format::Gif => "image/gif",
+            Format::Svg => "image/svg+xml",
         }
     }
 }
@@ -167,6 +170,10 @@ const BITEXACT: [&str; 6] = ["-fflags", "+bitexact", "-flags:v", "+bitexact", "-
 pub fn encode(timeline: &Timeline, format: Format, output: &Path) -> Result<Output, Error> {
     let (output, temp) = prepare(output, ".tmp")?;
     let result = match format {
+        Format::Svg => crate::smil::to_svg(timeline).and_then(|svg| {
+            std::fs::write(&temp, svg)
+                .map_err(|e| tool(format!("cannot write {}: {e}", temp.display())))
+        }),
         Format::Mp4 => {
             let mut args = os(&[
                 "-an",

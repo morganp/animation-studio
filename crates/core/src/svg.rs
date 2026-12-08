@@ -14,6 +14,17 @@ pub(crate) fn num(v: f64) -> String {
     if s == "-0" { "0".to_string() } else { s.to_string() }
 }
 
+/// The `stroke-dasharray` and `stroke-dashoffset` that draw the first
+/// `progress` (0 to 1) of a path of `length` with round caps.
+///
+/// The offset is linear in progress, so SMIL can animate it directly. The
+/// extra stroke width in the gap and the offset keeps the round cap of the
+/// hidden part out of sight: at progress 0 nothing shows, at 1 everything does.
+pub(crate) fn dash(length: f64, stroke_width: f64, progress: f64) -> (String, f64) {
+    let array = format!("{} {}", num(length), num(length + 2.0 * stroke_width));
+    (array, (length + stroke_width) * (1.0 - progress.clamp(0.0, 1.0)))
+}
+
 pub(crate) fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
@@ -165,14 +176,14 @@ impl Writer<'_> {
                 let Ok(measured) = geom::measure(&e.d) else { return };
                 let progress = e.draw_progress.unwrap_or(1.0).clamp(0.0, 1.0);
                 write!(self.out, "<path d=\"{}\"", measured.d()).unwrap();
-                self.paint_attrs(&c, "none", "#000000", progress <= 0.0);
-                if progress > 0.0 && progress < 1.0 {
-                    let length = measured.length();
+                self.paint_attrs(&c, "none", "#000000", false);
+                if progress < 1.0 {
+                    let (array, offset) =
+                        dash(measured.length(), c.stroke_width.unwrap_or(1.0), progress);
                     write!(
                         self.out,
-                        " stroke-dasharray=\"{}\" stroke-dashoffset=\"{}\"",
-                        num(length),
-                        num(length * (1.0 - progress))
+                        " stroke-dasharray=\"{array}\" stroke-dashoffset=\"{}\"",
+                        num(offset)
                     )
                     .unwrap();
                 }

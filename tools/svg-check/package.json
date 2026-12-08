@@ -1,0 +1,12 @@
+{
+  "name": "animatio-svg-check",
+  "private": true,
+  "type": "module",
+  "description": "Compares animated SVG output in real browsers against frames from the video renderer",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "^26.0.0"
+  }
+}

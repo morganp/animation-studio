@@ -15,7 +15,7 @@ See `todo.md` for the milestone list and what is done. Releases are tagged per m
 cargo test                       # all tests; the encode tests need ffmpeg and ffprobe
 cargo clippy --all-targets       # keep it clean
 cargo run -p animatio -- validate fixtures/f1-title.json
-cargo run -p animatio -- render fixtures/f1-title.json -o out/f1.mp4     # or .gif
+cargo run -p animatio -- render fixtures/f1-title.json -o out/f1.mp4     # or .gif, .svg
 cargo run -p animatio -- sheet fixtures/f1-title.json -o out/f1-sheet.png  # contact sheet, the quick visual check
 cargo run -p animatio -- frame fixtures/f1-title.json --t 1.0 -o out/f1.png
 cargo run -p animatio -- schema > schema/scene.v0.schema.json            # after any spec.rs change
@@ -26,6 +26,13 @@ ANIMATIO_BLESS=1 cargo test -p animatio-core --test motion               # after
 - A test fails if any golden frame hash in `crates/core/tests/golden/frames.json` changes. Bless only when the change is meant, and look at a contact sheet first.
 - Every CLI command prints one JSON object and exits 0 or 1.
 - `ANIMATIO_FFMPEG` overrides the ffmpeg binary.
+- After touching `smil.rs`, `svg.rs`, `eval.rs` or `ease.rs`, run the browser comparison. It is not part of `cargo test` because it needs Chrome:
+
+```sh
+cargo build --release && (cd tools/svg-check && npm install && node check.mjs --firefox)
+```
+
+It seeks each exported SVG to several times in headless Chrome (and Firefox), and compares against `animatio frame` with SSIM. Look at `out/svg-check/*.png` if a score drops.
 
 ## How it works
 
@@ -47,7 +54,8 @@ Rules that hold the design together:
 - `compile.rs`: presets to keyframes, scenes to groups with opacity tracks, then one merged track per (target, property). Overlapping animations of one property are an error here.
 - `eval.rs`: value of a track at a time. Numbers lerp, colours mix in Oklab, paths morph by sampled outlines.
 - `ease.rs`, `color.rs`, `geom.rs`: easing, colour parsing and mixing, path length and sampling (kurbo).
-- `svg.rs`: elements to SVG markup. `render.rs`: rasterise, contact sheet. `encode.rs`: ffmpeg.
+- `svg.rs`: elements to SVG markup for one frame. `render.rs`: rasterise, contact sheet. `encode.rs`: ffmpeg, and the dispatch for all output formats.
+- `smil.rs`: timeline to animated SVG. Anything it cannot express natively must be sampled into linear steps or refused with a clear error, never approximated silently.
 - `fonts.rs`: bundled fonts, per-run face choice, a `FontResolver` with no fallback. The `cjk` cargo feature (default on) bundles Noto Sans SC; without it the binary is 5 MB instead of 13 MB.
 - `crates/cli`: thin clap wrapper. Keep logic out of it.
 
@@ -77,6 +85,7 @@ fixtures/    README.md (what each scene must show), f1 to f6 as JSON specs
 schema/      scene.v0.schema.json (generated, checked by a test)
 crates/core  spec, validation, compile, eval, render, encode; assets/fonts holds the bundled fonts
 crates/cli   the animatio binary
+tools/svg-check  browser comparison of SVG export against video frames (Node, puppeteer-core)
 scratch/     engine comparison output from the research phase (gitignored)
 out/         local render output (gitignored)
 ```

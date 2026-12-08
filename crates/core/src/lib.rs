@@ -13,6 +13,7 @@ pub mod eval;
 pub mod fonts;
 pub mod geom;
 pub mod render;
+pub mod smil;
 pub mod spec;
 pub mod svg;
 pub mod validate;

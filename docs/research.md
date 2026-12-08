@@ -118,8 +118,7 @@ This is faster than any trial engine, because frames render in parallel and the 
 ## Not tested
 
 - Clean, unloaded timings.
-- Any spec to SMIL compiler. Feasibility is from the survey only.
-- Safari playback of SMIL in `<img>`.
+- Safari playback of SMIL in `<img>` (the SMIL compiler itself was built in M2 and checked in Chrome and Firefox).
 - Bundled-font rendering for cross-machine determinism.
 - Rendering on a machine with no display, or on Linux.
 - SVG filters, blend modes, images as layers.
