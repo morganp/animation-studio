@@ -1,0 +1,18 @@
+{
+  "kind": "flow",
+  "version": 0,
+  "title": "AXI4-Stream: who drives what",
+  "nodes": [
+    { "id": "src", "label": "Source", "col": 0, "row": 0 },
+    { "id": "fifo", "label": "FIFO", "col": 1, "row": 0 },
+    { "id": "sink", "label": "Sink", "col": 2, "row": 0 },
+    { "id": "ctl", "label": "Control", "col": 1, "row": 1, "color": "#c2410c" }
+  ],
+  "edges": [
+    { "from": "src", "to": "fifo", "label": "TVALID, TDATA", "token": true },
+    { "from": "fifo", "to": "src", "label": "TREADY", "color": "#c2410c" },
+    { "from": "fifo", "to": "sink", "label": "TVALID, TDATA", "token": true },
+    { "from": "sink", "to": "fifo", "label": "TREADY", "color": "#c2410c" },
+    { "from": "ctl", "to": "fifo", "label": "flush" }
+  ]
+}

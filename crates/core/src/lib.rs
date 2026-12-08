@@ -2,7 +2,8 @@
 //!
 //! This crate knows nothing about the command line or MCP. Wrappers stay thin.
 //!
-//! The pipeline is: JSON, to a [`Scene`] (`parse`), to a [`Timeline`]
+//! The pipeline is: JSON, to a [`Scene`] (`parse`, or `parse_document` which
+//! also accepts timing and flow diagrams), to a [`Timeline`]
 //! (`compile`), to frames (`Timeline::render`) or a file (`encode::encode`).
 
 pub mod color;
@@ -10,6 +11,7 @@ pub mod compile;
 pub mod ease;
 pub mod encode;
 pub mod eval;
+pub mod explain;
 pub mod fonts;
 pub mod geom;
 pub mod render;
@@ -20,6 +22,7 @@ pub mod validate;
 
 pub use compile::Timeline;
 pub use encode::{Format, Output};
+pub use explain::{Kind, parse_document};
 pub use render::Frame;
 pub use spec::Scene;
 pub use validate::{Issue, limits};
@@ -101,5 +104,15 @@ pub fn render_still(scene: &Scene) -> Result<Frame, Error> {
 
 /// The JSON Schema of the scene spec.
 pub fn schema() -> serde_json::Value {
-    serde_json::to_value(schemars::schema_for!(Scene)).expect("schema serialises")
+    schema_for(Kind::Scene)
+}
+
+/// The JSON Schema of one kind of document.
+pub fn schema_for(kind: Kind) -> serde_json::Value {
+    let schema = match kind {
+        Kind::Scene => schemars::schema_for!(Scene),
+        Kind::Timing => schemars::schema_for!(explain::timing::TimingDiagram),
+        Kind::Flow => schemars::schema_for!(explain::flow::FlowDiagram),
+    };
+    serde_json::to_value(schema).expect("schema serialises")
 }

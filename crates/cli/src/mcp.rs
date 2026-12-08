@@ -20,7 +20,8 @@ use crate::GUIDE;
 
 const INSTRUCTIONS: &str = "\
 animatio renders short animations (MP4, GIF, or self-contained animated SVG) from a JSON scene \
-spec. Workflow: call scene_guide once to learn the spec, write the spec, call contact_sheet to \
+spec. A timing diagram (waveforms) or a block and arrow diagram has a much shorter form that \
+lays itself out; the guide covers both. Workflow: call scene_guide once to learn the spec, write the spec, call contact_sheet to \
 see sampled frames, fix what looks wrong, then call render_animation and give the user the \
 returned `path`. Errors name the place in the spec to fix, for example `elements[2].fill`.";
 
@@ -60,7 +61,8 @@ enum FormatArg {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct ValidateArgs {
-    /// The scene spec as a JSON object. Give this or `spec_path`, not both.
+    /// The scene spec (or timing or flow diagram) as a JSON object. Give
+    /// this or `spec_path`, not both.
     spec: Option<Value>,
     /// Absolute path of a scene spec JSON file. Give this or `spec`, not both.
     spec_path: Option<String>,
@@ -69,7 +71,8 @@ struct ValidateArgs {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct RenderArgs {
-    /// The scene spec as a JSON object. Give this or `spec_path`, not both.
+    /// The scene spec (or timing or flow diagram) as a JSON object. Give
+    /// this or `spec_path`, not both.
     spec: Option<Value>,
     /// Absolute path of a scene spec JSON file. Give this or `spec`, not both.
     spec_path: Option<String>,
@@ -84,7 +87,8 @@ struct RenderArgs {
 #[derive(Debug, Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 struct SheetArgs {
-    /// The scene spec as a JSON object. Give this or `spec_path`, not both.
+    /// The scene spec (or timing or flow diagram) as a JSON object. Give
+    /// this or `spec_path`, not both.
     spec: Option<Value>,
     /// Absolute path of a scene spec JSON file. Give this or `spec`, not both.
     spec_path: Option<String>,
@@ -128,7 +132,8 @@ async fn blocking(work: impl FnOnce() -> ToolOutcome + Send + 'static) -> Result
 #[tool_router]
 impl Server {
     /// Return the guide to writing a scene spec: elements, presets, tracks,
-    /// scenes, easing, limits, with examples. Read it once before writing a spec.
+    /// scenes, easing, limits, and the short forms for timing diagrams and
+    /// flow diagrams, with examples. Read it once before writing a spec.
     #[tool(name = "scene_guide")]
     async fn scene_guide(&self) -> Result<CallToolResult, ErrorData> {
         Ok(CallToolResult::success(vec![ContentBlock::text(GUIDE)]))
@@ -271,7 +276,7 @@ fn load(spec: Option<Value>, spec_path: Option<&str>) -> Result<(Timeline, Sourc
             (text, Source::Inline(hash[..8].to_string()))
         }
     };
-    let scene = animatio_core::parse(&json).map_err(|e| format!("the spec is not valid:\n{e}"))?;
+    let scene = animatio_core::parse_document(&json).map_err(|e| format!("the spec is not valid:\n{e}"))?;
     let timeline = animatio_core::compile(&scene).map_err(|e| format!("the spec is not valid:\n{e}"))?;
     Ok((timeline, source))
 }

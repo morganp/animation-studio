@@ -29,6 +29,13 @@ enum OutputFormat {
     Svg,
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum KindArg {
+    Scene,
+    Timing,
+    Flow,
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Check a scene spec and report every problem.
@@ -81,8 +88,18 @@ enum Command {
         #[arg(long, default_value_t = 4)]
         columns: u32,
     },
-    /// Print the JSON Schema of the scene spec.
-    Schema,
+    /// Print the JSON Schema of the scene spec, or of a diagram kind.
+    Schema {
+        /// Which kind of document. Default: scene.
+        #[arg(long, value_enum)]
+        kind: Option<KindArg>,
+    },
+    /// Print the plain scene spec that a timing or flow diagram turns into,
+    /// as a starting point for hand editing.
+    Lower {
+        /// Path to the diagram JSON.
+        spec: PathBuf,
+    },
     /// Print the guide to writing a scene spec (markdown).
     Guide,
     /// Serve the Model Context Protocol on stdin and stdout.
@@ -105,7 +122,7 @@ fn message(text: String) -> Value {
     json!({ "ok": false, "errors": [{ "path": "", "message": text }] })
 }
 
-fn load(spec: &Path) -> Result<Timeline, Value> {
+fn read(spec: &Path) -> Result<String, Value> {
     let limit = animatio_core::limits::MAX_SPEC_BYTES as u64;
     let size = std::fs::metadata(spec)
         .map_err(|e| message(format!("cannot read {}: {e}", spec.display())))?
@@ -113,9 +130,11 @@ fn load(spec: &Path) -> Result<Timeline, Value> {
     if size > limit {
         return Err(message(format!("spec is larger than {limit} bytes")));
     }
-    let json = std::fs::read_to_string(spec)
-        .map_err(|e| message(format!("cannot read {}: {e}", spec.display())))?;
-    let scene = animatio_core::parse(&json).map_err(|e| failure(&e))?;
+    std::fs::read_to_string(spec).map_err(|e| message(format!("cannot read {}: {e}", spec.display())))
+}
+
+fn load(spec: &Path) -> Result<Timeline, Value> {
+    let scene = animatio_core::parse_document(&read(spec)?).map_err(|e| failure(&e))?;
     animatio_core::compile(&scene).map_err(|e| failure(&e))
 }
 
@@ -197,7 +216,15 @@ fn run(cli: Cli) -> Result<Value, Value> {
             let frame = timeline.contact_sheet(count, columns).map_err(|e| failure(&e))?;
             write_png(&frame, &output)
         }
-        Command::Schema => Ok(animatio_core::schema()),
+        Command::Schema { kind } => Ok(animatio_core::schema_for(match kind {
+            Some(KindArg::Timing) => animatio_core::Kind::Timing,
+            Some(KindArg::Flow) => animatio_core::Kind::Flow,
+            Some(KindArg::Scene) | None => animatio_core::Kind::Scene,
+        })),
+        Command::Lower { spec } => {
+            let scene = animatio_core::parse_document(&read(&spec)?).map_err(|e| failure(&e))?;
+            Ok(serde_json::to_value(scene).expect("scene serialises"))
+        }
         Command::Guide | Command::Mcp { .. } => unreachable!("handled in main"),
     }
 }

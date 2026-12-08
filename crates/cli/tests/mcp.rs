@@ -124,6 +124,16 @@ fn guide_and_validation() {
     let stringified = client.call("validate_scene", json!({ "spec": small_spec().to_string() }));
     assert_eq!(stringified["isError"], false, "{stringified}");
 
+    // Diagrams go through the same tools.
+    let timing = json!({ "kind": "timing", "version": 0, "signals": [ { "name": "clk", "wave": "p..." } ] });
+    let ok = client.call("validate_scene", json!({ "spec": timing }));
+    assert_eq!(ok["isError"], false, "{ok}");
+    let bad = json!({ "kind": "flow", "version": 0, "nodes": [ { "id": "a", "col": 0, "row": 0 } ],
+                      "edges": [ { "from": "a", "to": "b" } ] });
+    let result = client.call("validate_scene", json!({ "spec": bad }));
+    assert!(result["content"][0]["text"].as_str().unwrap().contains("edges[0].to"), "{result}");
+    assert!(text.contains("\"kind\": \"timing\"") && text.contains("\"kind\": \"flow\""));
+
     let mut bad = small_spec();
     bad["elements"][0]["fill"] = json!("teal");
     bad["presets"][0]["target"] = json!("nobody");

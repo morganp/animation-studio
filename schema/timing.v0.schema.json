@@ -1,0 +1,156 @@
+{
+  "$defs": {
+    "Marker": {
+      "additionalProperties": false,
+      "description": "A vertical marker line.",
+      "properties": {
+        "at": {
+          "description": "Position in cycles from the left edge. 3 is the boundary before the\nfourth cycle; 3.5 is the middle of it.",
+          "format": "double",
+          "type": "number"
+        },
+        "label": {
+          "description": "Text under the line.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at"
+      ],
+      "type": "object"
+    },
+    "Signal": {
+      "additionalProperties": false,
+      "description": "One row of the diagram.",
+      "properties": {
+        "color": {
+          "description": "Line colour, \"#rgb\" or \"#rrggbb\". Default dark grey.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "data": {
+          "description": "Labels for the bus values in the wave, in order.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "name": {
+          "description": "Label at the left.",
+          "type": "string"
+        },
+        "wave": {
+          "description": "One character per cycle: p n 0 1 x z = 2-9 and \".\" to repeat. Up to\n64 cycles. Shorter waves are extended with their last state.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "wave"
+      ],
+      "type": "object"
+    },
+    "TimingAnimation": {
+      "additionalProperties": false,
+      "description": "Animation settings for a timing diagram.",
+      "properties": {
+        "duration": {
+          "description": "Total length in seconds. Default: 0.35 s per cycle (2 to 20 s) plus `hold`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "hold": {
+          "description": "Seconds to hold the finished diagram at the end. Default 1.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reveal": {
+          "description": "Reveal the waves from left to right. Default true. If false the\nresult is a still held for `duration`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "TimingKind": {
+      "enum": [
+        "timing"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A timing diagram.",
+  "properties": {
+    "animation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TimingAnimation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How the diagram animates. Default: reveal left to right."
+    },
+    "background": {
+      "description": "Background colour. Default white.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kind": {
+      "$ref": "#/$defs/TimingKind",
+      "description": "Must be \"timing\"."
+    },
+    "markers": {
+      "description": "Vertical lines that point out a moment, such as a handshake.",
+      "items": {
+        "$ref": "#/$defs/Marker"
+      },
+      "type": "array"
+    },
+    "signals": {
+      "description": "Signals from top to bottom, 1 to 24.",
+      "items": {
+        "$ref": "#/$defs/Signal"
+      },
+      "type": "array"
+    },
+    "title": {
+      "description": "Optional heading above the diagram.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "description": "Must be 0.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "kind",
+    "version",
+    "signals"
+  ],
+  "title": "TimingDiagram",
+  "type": "object"
+}

@@ -4,16 +4,17 @@
 
 use std::path::PathBuf;
 
-use animatio_core::{Error, compile, parse, smil};
+use animatio_core::{Error, compile, parse, parse_document, smil};
 use resvg::usvg::roxmltree;
 use serde_json::json;
 
-const FIXTURES: [&str; 6] =
-    ["f1-title", "f2-bars", "f3-draw", "f4-morph", "f5-sequence", "f6-pathmorph"];
+const FIXTURES: [&str; 8] = [
+    "f1-title", "f2-bars", "f3-draw", "f4-morph", "f5-sequence", "f6-pathmorph", "f7-timing", "f8-flow",
+];
 
 fn fixture(name: &str) -> animatio_core::Timeline {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures").join(format!("{name}.json"));
-    compile(&parse(&std::fs::read_to_string(path).unwrap()).unwrap()).unwrap()
+    compile(&parse_document(&std::fs::read_to_string(path).unwrap()).unwrap()).unwrap()
 }
 
 #[test]
@@ -85,7 +86,8 @@ fn without_smil_the_export_shows_the_static_state() {
         let timeline = fixture(name);
         let svg = smil::to_svg(&timeline).unwrap();
         let tree = resvg::usvg::Tree::from_str(&svg, &Default::default(), &Default::default()).unwrap();
-        let mut pixmap = resvg::tiny_skia::Pixmap::new(640, 360).unwrap();
+        let (w, h) = (timeline.canvas.width, timeline.canvas.height);
+        let mut pixmap = resvg::tiny_skia::Pixmap::new(w, h).unwrap();
         resvg::render(&tree, Default::default(), &mut pixmap.as_mut());
 
         let still = timeline.render_still().unwrap();
@@ -96,7 +98,7 @@ fn without_smil_the_export_shows_the_static_state() {
             .filter(|(a, b)| a.iter().zip(*b).any(|(x, y)| x.abs_diff(*y) > 24))
             .count();
         // Text is outlines here and real text there, so edges may differ a little.
-        assert!(differing < 640 * 360 / 500, "{name}: {differing} pixels differ from the still");
+        assert!(differing < (w * h / 500) as usize, "{name}: {differing} pixels differ from the still");
     }
 }
 

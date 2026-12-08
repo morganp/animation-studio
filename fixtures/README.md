@@ -13,6 +13,8 @@ Common settings unless a scene says otherwise: 640x360, 30 fps, white background
 | f3 | draw | 3 s | A sine-like path (2 periods across the frame, 4 px stroke, orange) draws on from left to right over 2 s, then a teal dot (r = 8) travels along the path 2 to 3 s. |
 | f4 | morph | 2 s, loop | A teal circle (r = 60) morphs to a rounded square (120 px, radius 16) while rotating 90 degrees and changing colour to orange, then back. Must loop seamlessly (frame 0 equals frame after last). |
 | f6 | pathmorph | 2 s, loop | A teal square morphs into an orange triangle and back, as a general path morph (`d` track). Must loop seamlessly. |
+| f7 | timing | 4.5 s | A timing diagram (`kind: timing`) of an AXI4-Stream handshake: ACLK, TVALID, TREADY, TDATA with four labelled beats, TLAST, and a marker at each clock edge where a beat transfers. Revealed left to right behind a cursor. The canvas is sized by the diagram, not 640x360. |
+| f8 | flow | 5.5 s | A flow diagram (`kind: flow`): Source, FIFO and Sink in a row with a Control block below the FIFO. Paired arrows in opposite directions sit side by side; two edges carry a token. Nodes fade in, then edges draw in order. |
 | f5 | sequence | 6 s | Three scenes of 2 s each with 400 ms cross-fades: scene 1 = f1 title text static, scene 2 = static bar chart from f2, scene 3 = text "Done ✓ 完成 Ünïcödé" centred (32 px). Tests multi-scene timeline, unicode and CJK text. |
 
 ## What to measure per engine

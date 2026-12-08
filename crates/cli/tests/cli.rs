@@ -111,3 +111,32 @@ fn schema_is_json_schema() {
     assert_eq!(json["title"], "Scene");
     assert!(json["properties"]["scenes"].is_object());
 }
+
+#[test]
+fn diagrams_validate_lower_and_have_schemas() {
+    let (ok, json) = run(&["validate", "fixtures/f7-timing.json"], &[]);
+    assert!(ok, "{json}");
+    assert_eq!(json["frames"], 135);
+
+    // `lower` prints a plain scene that validates on its own.
+    let (ok, scene) = run(&["lower", "fixtures/f8-flow.json"], &[]);
+    assert!(ok, "{scene}");
+    assert!(scene["canvas"]["width"].is_u64() && scene.get("kind").is_none());
+    let lowered = tmp("f8-lowered.json");
+    std::fs::write(&lowered, scene.to_string()).unwrap();
+    let (ok, json) = run(&["validate", lowered.to_str().unwrap()], &[]);
+    assert!(ok, "{json}");
+    assert_eq!(json["width"], scene["canvas"]["width"]);
+
+    for kind in ["timing", "flow"] {
+        let (ok, schema) = run(&["schema", "--kind", kind], &[]);
+        assert!(ok);
+        assert!(schema["properties"]["kind"].is_object(), "{kind}");
+    }
+
+    let bad = tmp("bad-timing.json");
+    std::fs::write(&bad, r#"{"kind":"timing","version":0,"signals":[{"name":"a","wave":"01?"}]}"#).unwrap();
+    let (ok, json) = run(&["validate", bad.to_str().unwrap()], &[]);
+    assert!(!ok);
+    assert_eq!(json["errors"][0]["path"], "signals[0].wave");
+}

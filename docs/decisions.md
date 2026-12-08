@@ -138,6 +138,16 @@ Checked: Chrome and Firefox render the export to within SSIM 0.9988 of the video
 - **Output paths**: like typesetter, a caller may name an absolute output path, since a local stdio server already runs as the user. Unlike typesetter, the extension must match the format, so a call cannot replace a dotfile or a document with a video. `--restrict-output` confines every write to the output directory, checked on the resolved parent so `..` and symlinks cannot escape. D7's "sandboxed directory" is therefore opt-in, not the default.
 - The asset allowlist from D8 has nothing to guard yet: the spec has no image element and no other way to name a file.
 
+## D14. Explainer layer: diagrams lower to scenes (M4)
+
+- A document with a top-level `kind` (`timing`, `flow`) is a diagram. It lowers to a plain `Scene` in `crates/core/src/explain/` and goes through the same validation, compile and output paths. Nothing downstream knows diagrams exist, so MP4, GIF and animated SVG all work without new code, and the "stay inside SVG" rule holds by construction.
+- The diagram owns layout: canvas size, positions and timing come from the content. Agents are poor at placing things by pixel, and these two shapes have an obvious layout. `animatio lower` prints the scene for anything the diagram form cannot say.
+- **Timing notation is WaveDrom's wave string**, because agents and the user already know it and typesetter draws WaveDrom for static documents. Only the core is taken: `p n 0 1 x z = 2-9 .` plus `data` labels. Unsupported characters are errors, never ignored, so a diagram is not silently wrong. Full WaveJSON is not accepted: it is JSON5, and its `edge`, `groups` and `config` features have no lowering yet.
+- **The reveal is a curtain**, a background-coloured rect that shrinks to the right, with a cursor line on its edge. A clip path would be the direct way, but the spec has no clip. Draw progress was rejected because arc length does not follow x: a clock would race ahead of a flat signal. The cost is that a diagram cannot sit on a non-uniform background.
+- **Flow layout is a grid the author fills in** (`col`, `row`). Automatic graph layout was left out: it is a large dependency or a large amount of code, and its output is hard to predict from the input. Edges are straight and do not route around nodes.
+- Errors refer to the diagram (`signals[1].wave`), not to generated elements. A diagram that lowers past the scene limits is reported as too large. Any other failure of a lowered scene is reported as a render error, because it is a bug in the lowering, not in the input.
+- Diagram text is laid out with an estimated width (0.62 em per ASCII character, 1.05 em otherwise), since the engine does not measure text before layout. It is generous, so labels fit but boxes can be wider than needed.
+
 ## Deferred
 
 - Timing-diagram layer (WaveDrom-style signals lowering into the core spec) for AXI and handshake explainers.

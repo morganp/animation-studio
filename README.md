@@ -30,7 +30,8 @@ animatio sheet scene.json -o sheet.png           # sampled frames in one image: 
 animatio render scene.json -o out.mp4            # or out.gif, out.svg
 animatio frame scene.json --t 1.5 -o frame.png   # one frame
 animatio still scene.json -o still.png           # the static state, no animation applied
-animatio schema                                  # JSON Schema of the spec
+animatio schema                                  # JSON Schema of the spec (--kind timing|flow for diagrams)
+animatio lower diagram.json                      # the plain scene a diagram turns into
 ```
 
 Every command except `guide` prints one JSON object and exits 0 on success, 1 on failure:
@@ -45,6 +46,33 @@ Every command except `guide` prints one JSON object and exits 0 on success, 1 on
 ```
 
 The spec is described in [docs/scene-spec.md](docs/scene-spec.md). Working examples are in [fixtures/](fixtures/).
+
+## Diagrams
+
+Two kinds of explainer have a short form that lays itself out and animates as a reveal. Both are documented in the spec guide, and every command and output format works on them.
+
+A timing diagram, in WaveDrom-style wave strings ([fixtures/f7-timing.json](fixtures/f7-timing.json) is an AXI4-Stream handshake):
+
+```json
+{ "kind": "timing", "version": 0,
+  "signals": [
+    { "name": "clk",   "wave": "p....." },
+    { "name": "valid", "wave": "01..0." },
+    { "name": "ready", "wave": "0.1.0." },
+    { "name": "data",  "wave": "x=.=x.", "data": ["A", "B"] } ],
+  "markers": [ { "at": 3, "label": "A taken" } ] }
+```
+
+A block and arrow diagram ([fixtures/f8-flow.json](fixtures/f8-flow.json)):
+
+```json
+{ "kind": "flow", "version": 0,
+  "nodes": [ { "id": "src", "label": "Source", "col": 0, "row": 0 },
+             { "id": "sink", "label": "Sink", "col": 1, "row": 0 } ],
+  "edges": [ { "from": "src", "to": "sink", "label": "TDATA", "token": true } ] }
+```
+
+The timing form covers levels, clocks, unknown, high impedance and labelled bus values. It is not a full WaveDrom: gaps, groups and edge arrows are not supported.
 
 ## Use from an agent over MCP
 

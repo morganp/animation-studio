@@ -2,6 +2,8 @@
 
 A scene spec is one JSON document. Animatio renders it to MP4, GIF or animated SVG. This guide is everything needed to write one. The exact rules are in the JSON Schema (`animatio schema`).
 
+For a timing diagram (waveforms) or a block and arrow diagram, do not draw it by hand: use the short diagram forms under "Diagrams" at the end. They lay themselves out.
+
 ## Smallest useful example
 
 ```json
@@ -138,3 +140,71 @@ Animated SVG cannot express three combinations, and says so: draw progress on a 
 ## Limits
 
 500 elements, 1000 tracks and presets, 200 keyframes per track, 50 scenes, groups 8 deep, 500 characters per text, 20 000 bytes per path, 1 MB per spec, 3600 frames.
+
+## Diagrams
+
+A document with a top-level `kind` is a diagram. It is laid out for you: the canvas size, positions and animation are worked out from the content, and every command and output format works on it as on a scene. There is no `canvas`, and scene keys such as `elements` are not accepted.
+
+### Timing diagram: `"kind": "timing"`
+
+```json
+{
+  "kind": "timing",
+  "version": 0,
+  "title": "Valid/ready handshake",
+  "signals": [
+    { "name": "clk",   "wave": "p....." },
+    { "name": "valid", "wave": "01..0." },
+    { "name": "ready", "wave": "0.1.0." },
+    { "name": "data",  "wave": "x=.=x.", "data": ["A", "B"] }
+  ],
+  "markers": [ { "at": 3, "label": "A taken" } ]
+}
+```
+
+Each `wave` has one character per clock cycle, in the WaveDrom style:
+
+| Character | Meaning |
+|---|---|
+| `p`, `n` | One clock cycle, high first (`p`) or low first (`n`) |
+| `0`, `1` | Low, high |
+| `x` | Unknown (grey box) |
+| `z` | High impedance (middle line) |
+| `=`, `2` to `9` | A bus value, labelled from `data` in order. All draw the same |
+| `.` | Same as the cycle before |
+
+- Up to 24 signals and 64 cycles. A shorter wave is extended with its last state. Other WaveDrom features (the `|` gap, groups, `edge` arrows, `period`, `phase`) are not supported.
+- A signal may set `color`. Names are at most 32 characters, bus labels 24.
+- `markers`: vertical lines at `at`, counted in cycles from the left edge (3 is the boundary before the fourth cycle, 3.5 its middle), with an optional `label` below.
+- The diagram is revealed from left to right behind a cursor, then held. `animation`: `reveal` (default true), `duration` in seconds (default 0.35 per cycle, between 2 and 20, plus the hold), `hold` (default 1).
+- Each cycle is 40 pixels wide, less if the wave is long. Many bus values on many signals can exceed the element limit; the error says so.
+
+### Flow diagram: `"kind": "flow"`
+
+```json
+{
+  "kind": "flow",
+  "version": 0,
+  "title": "Request path",
+  "nodes": [
+    { "id": "client", "label": "Client", "col": 0, "row": 0 },
+    { "id": "api",    "label": "API",    "col": 1, "row": 0 },
+    { "id": "db",     "label": "Database", "col": 1, "row": 1 }
+  ],
+  "edges": [
+    { "from": "client", "to": "api", "label": "request", "token": true },
+    { "from": "api", "to": "db", "label": "query" },
+    { "from": "api", "to": "client", "label": "response", "color": "#c2410c" }
+  ]
+}
+```
+
+- Nodes sit on a grid: `col` 0 to 11 from the left, `row` 0 to 7 from the top, one node per cell. `label` defaults to the `id`. `color` sets the border. Up to 40 nodes.
+- Edges are straight arrows between node borders, up to 80, one per direction between two nodes. Two edges in opposite directions are drawn side by side. An arrow does not route around a node that lies between its ends, so place nodes to keep arrows clear.
+- `label` is drawn beside the arrow. `token: true` sends a dot along the arrow as it is drawn, which reads as data moving.
+- Animation: nodes fade in, then each edge is drawn in the order written. `animation`: `reveal` (default true), `step` seconds per edge (default 0.7), `hold` (default 1).
+- All boxes are the same size, set by the longest label; the column gap is set by the longest edge label. Long labels with many columns can exceed 1920 pixels; the error says so.
+
+### Going further than a diagram allows
+
+`animatio lower diagram.json` prints the plain scene spec a diagram turns into. Save it, then edit it as any scene: add a caption, recolour one element, change the timing.

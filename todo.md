@@ -56,11 +56,18 @@
 - [x] README with install and usage for agents; `skill/SKILL.md` for CLI-driving agents
 
 ## M4 Explainer layer (tag v0.5.0)
-- [ ] Timing-diagram input (WaveDrom-style signals) lowering into the core spec
-- [ ] Block and arrow helpers for signal-flow diagrams
-- [ ] Example: AXI handshake animation
+- [x] Documents with a top-level `kind` lower to a plain scene in `crates/core/src/explain/`
+- [x] `kind: timing`: WaveDrom-style wave strings (p n 0 1 x z = 2-9 .), bus labels, markers, left to right reveal
+- [x] `kind: flow`: nodes on a grid, straight arrows, edge labels, tokens, step by step build
+- [x] `animatio lower`, `animatio schema --kind`, schemas checked in for both kinds
+- [x] AXI4-Stream handshake as fixtures f7 (timing) and f8 (flow), in the golden hashes and the browser SVG comparison
+- [x] Guide, README and skill cover the diagram forms
 
 ## Later
+- [ ] Timing: WaveDrom gaps (`|`), groups, `edge` arrows between signals, per-signal `period` and `phase`, and accepting WaveJSON as written (it is JSON5, not strict JSON)
+- [ ] Timing: step through transfers one at a time (pause at each marker) instead of one continuous sweep
+- [ ] Flow: edges that route around nodes, self loops, automatic layout without `col` and `row`
+- [ ] Diagrams use an estimated text width, since text is not measured before layout; measure with the bundled fonts instead
 - [ ] Register the MCP server at user scope and call it from a real client (`claude mcp add --scope user animatio -- animatio mcp`); only protocol-level tests so far
 - [ ] Install the skill (`~/.claude/skills/animatio/`) and decide whether skill and MCP server should both be active, as with typesetter
 - [ ] Image elements, with an allowlisted asset directory (none exist yet, so there is nothing to allowlist)

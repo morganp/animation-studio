@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::Command;
 
-use animatio_core::{Format, Timeline, compile, encode, parse};
+use animatio_core::{Format, Timeline, compile, encode, parse, parse_document};
 use serde_json::json;
 
 fn root() -> PathBuf {
@@ -14,11 +14,12 @@ fn root() -> PathBuf {
 
 fn fixture(name: &str) -> Timeline {
     let json = std::fs::read_to_string(root().join("fixtures").join(format!("{name}.json"))).unwrap();
-    compile(&parse(&json).unwrap()).unwrap()
+    compile(&parse_document(&json).unwrap()).unwrap()
 }
 
-const FIXTURES: [&str; 6] =
-    ["f1-title", "f2-bars", "f3-draw", "f4-morph", "f5-sequence", "f6-pathmorph"];
+const FIXTURES: [&str; 8] = [
+    "f1-title", "f2-bars", "f3-draw", "f4-morph", "f5-sequence", "f6-pathmorph", "f7-timing", "f8-flow",
+];
 
 fn blank(frame: &animatio_core::Frame) -> bool {
     frame.rgba().chunks(4).all(|p| p == [255, 255, 255, 255])

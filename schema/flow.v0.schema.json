@@ -1,0 +1,183 @@
+{
+  "$defs": {
+    "Edge": {
+      "additionalProperties": false,
+      "description": "One arrow.",
+      "properties": {
+        "color": {
+          "description": "Arrow colour, \"#rgb\" or \"#rrggbb\". Default dark grey.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from": {
+          "description": "Id of the node the arrow leaves.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Text beside the arrow.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "description": "Id of the node the arrow points at.",
+          "type": "string"
+        },
+        "token": {
+          "description": "Send a dot along the arrow as it is drawn. Default false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ],
+      "type": "object"
+    },
+    "FlowAnimation": {
+      "additionalProperties": false,
+      "description": "Animation settings for a flow diagram.",
+      "properties": {
+        "hold": {
+          "description": "Seconds to hold the finished diagram at the end. Default 1.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reveal": {
+          "description": "Build the diagram step by step. Default true. If false the result is\na still held for 2 seconds plus `hold`.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "step": {
+          "description": "Seconds each edge takes to draw, 0.1 to 5. Default 0.7.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "FlowKind": {
+      "enum": [
+        "flow"
+      ],
+      "type": "string"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "description": "One block.",
+      "properties": {
+        "col": {
+          "description": "Grid column, 0 to 11, left to right.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "color": {
+          "description": "Border colour, \"#rgb\" or \"#rrggbb\". Default teal.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Name that edges refer to. Letters, digits, \"_\" and \"-\", starting with a letter.",
+          "type": "string"
+        },
+        "label": {
+          "description": "Text in the block. Default: the id.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "row": {
+          "description": "Grid row, 0 to 7, top to bottom.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "col",
+        "row"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A block and arrow diagram.",
+  "properties": {
+    "animation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FlowAnimation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How the diagram animates."
+    },
+    "background": {
+      "description": "Background colour. Default white.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "edges": {
+      "description": "The arrows, drawn and animated in this order.",
+      "items": {
+        "$ref": "#/$defs/Edge"
+      },
+      "type": "array"
+    },
+    "kind": {
+      "$ref": "#/$defs/FlowKind",
+      "description": "Must be \"flow\"."
+    },
+    "nodes": {
+      "description": "The blocks, 1 to 40.",
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "type": "array"
+    },
+    "title": {
+      "description": "Optional heading above the diagram.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "version": {
+      "description": "Must be 0.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "kind",
+    "version",
+    "nodes"
+  ],
+  "title": "FlowDiagram",
+  "type": "object"
+}

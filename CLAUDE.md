@@ -19,11 +19,13 @@ cargo run -p animatio -- render fixtures/f1-title.json -o out/f1.mp4     # or .g
 cargo run -p animatio -- sheet fixtures/f1-title.json -o out/f1-sheet.png  # contact sheet, the quick visual check
 cargo run -p animatio -- frame fixtures/f1-title.json --t 1.0 -o out/f1.png
 cargo run -p animatio -- schema > schema/scene.v0.schema.json            # after any spec.rs change
+cargo run -p animatio -- schema --kind timing > schema/timing.v0.schema.json   # and --kind flow, after any explain/ change
+cargo run -p animatio -- lower fixtures/f7-timing.json                   # the scene a diagram turns into
 cargo run -p animatio -- mcp --output-dir out/mcp                        # stdio MCP server
 ANIMATIO_BLESS=1 cargo test -p animatio-core --test motion               # after a deliberate rendering change
 ```
 
-- A test fails if `schema/scene.v0.schema.json` is stale.
+- A test fails if `schema/scene.v0.schema.json` (or the timing or flow schema) is stale.
 - A test fails if any golden frame hash in `crates/core/tests/golden/frames.json` changes. Bless only when the change is meant, and look at a contact sheet first.
 - Every CLI command prints one JSON object and exits 0 or 1, except `guide` (markdown) and `mcp` (the protocol).
 - `ANIMATIO_FFMPEG` overrides the ffmpeg binary.
@@ -37,7 +39,7 @@ It seeks each exported SVG to several times in headless Chrome (and Firefox), an
 
 ## How it works
 
-JSON, to `Scene` (`parse`: serde, then `validate`), to `Timeline` (`compile`: presets and scenes lowered to plain elements and merged keyframe tracks), to frames (`Timeline::at(t)` gives elements, `svg::document` gives an SVG string, resvg rasterises it), to a file (`encode`: raw frames piped to ffmpeg).
+JSON, to `Scene` (`parse`: serde, then `validate`; or `parse_document`, which also lowers timing and flow diagrams to a `Scene`), to `Timeline` (`compile`: presets and scenes lowered to plain elements and merged keyframe tracks), to frames (`Timeline::at(t)` gives elements, `svg::document` gives an SVG string, resvg rasterises it), to a file (`encode`: raw frames piped to ffmpeg).
 
 Rules that hold the design together:
 
@@ -57,6 +59,7 @@ Rules that hold the design together:
 - `ease.rs`, `color.rs`, `geom.rs`: easing, colour parsing and mixing, path length and sampling (kurbo).
 - `svg.rs`: elements to SVG markup for one frame. `render.rs`: rasterise, contact sheet. `encode.rs`: ffmpeg, and the dispatch for all output formats.
 - `smil.rs`: timeline to animated SVG. Anything it cannot express natively must be sampled into linear steps or refused with a clear error, never approximated silently.
+- `explain/`: diagram documents (`kind: timing`, `kind: flow`) lowered to a plain `Scene` by building scene JSON. `parse_document` is the entry point that accepts all kinds; the CLI and MCP server use it. Diagram errors must point into the diagram, never into generated elements.
 - `fonts.rs`: bundled fonts, per-run face choice, a `FontResolver` with no fallback. The `cjk` cargo feature (default on) bundles Noto Sans SC; without it the binary is 5 MB instead of 13 MB.
 - `crates/cli/src/main.rs`: thin clap wrapper. Keep logic out of it.
 - `crates/cli/src/mcp.rs`: the MCP server (`animatio mcp`). It follows `../typesetter/src/mcp.rs`; keep the two alike. Tests in `crates/cli/tests/mcp.rs` speak raw JSON-RPC to the built binary.
@@ -71,7 +74,7 @@ Rules that hold the design together:
 - Keep the core library free of CLI or MCP concerns. Wrappers stay thin.
 - All times in the spec are seconds. Scene-local times count from the scene start.
 - Tests: hash raw frames, not containers. Check frame count, duration and dimensions with ffprobe.
-- Fixtures f1 to f6 in `fixtures/` are the regression set. `fixtures/README.md` describes what each must show.
+- Fixtures f1 to f8 in `fixtures/` are the regression set (f7 and f8 are diagrams). `fixtures/README.md` describes what each must show.
 - Use subagents for independent evaluations. Keep raw output out of main context.
 
 ## Environment notes
@@ -85,8 +88,8 @@ Rules that hold the design together:
 CLAUDE.md
 todo.md
 docs/        research.md, decisions.md
-fixtures/    README.md (what each scene must show), f1 to f6 as JSON specs
-schema/      scene.v0.schema.json (generated, checked by a test)
+fixtures/    README.md (what each scene must show), f1 to f8 as JSON specs
+schema/      scene, timing and flow schemas (generated, checked by tests)
 crates/core  spec, validation, compile, eval, render, encode; assets/fonts holds the bundled fonts
 crates/cli   the animatio binary: CLI and MCP server
 skill/       SKILL.md for agents that use the CLI

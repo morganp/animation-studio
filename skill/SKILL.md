@@ -18,6 +18,10 @@ description: Make a short animation (MP4, GIF, or animated SVG) with the local `
 
 Never skip step 4. A spec that validates can still look wrong.
 
+## Timing diagrams and block diagrams
+
+Do not draw these by hand. A document with `"kind": "timing"` takes WaveDrom-style wave strings (`"wave": "01..0."`) and a document with `"kind": "flow"` takes nodes on a grid and edges between them. Both lay themselves out and animate as a reveal. The guide's "Diagrams" section has the format. Every command works on them. `animatio lower diagram.json` prints the plain scene they turn into, if you need to edit beyond what the diagram form allows.
+
 ## Choosing a format
 
 - `.mp4`: the default. Plays everywhere.
@@ -44,4 +48,4 @@ Every command except `guide` prints one JSON object. `"ok": true` with `path`, `
 
 - `animatio frame scene.json --t 1.5 -o frame.png`: one frame at a time in seconds.
 - `animatio still scene.json -o still.png`: the static state, which is what an SVG shows where animation is not supported.
-- `animatio schema`: the JSON Schema, if the guide leaves a question open.
+- `animatio schema`: the JSON Schema, if the guide leaves a question open. `--kind timing` or `--kind flow` for the diagram forms.
