@@ -1,5 +1,7 @@
 # Fixtures
 
+The scenes below exist as JSON specs next to this file (`f1-title.json` and so on) and are the regression set: tests validate them, hash their frames, and encode them. Between them they use tracks, every preset family, scenes with crossfades, path following, draw-on, colour and path morphing, and mixed-script text.
+
 Engine-neutral scene descriptions used to compare render engines. Every candidate engine implements the same scenes natively, so results are comparable.
 
 Common settings unless a scene says otherwise: 640x360, 30 fps, white background (#ffffff), sans-serif font (Helvetica or the engine default sans), teal #0f766e and burnt orange #c2410c as accent colours, dark text #1f2937. Easing: cubic ease-in-out unless stated.
@@ -10,6 +12,7 @@ Common settings unless a scene says otherwise: 640x360, 30 fps, white background
 | f2 | bars | 3 s | Bar chart with 5 bars (values 3, 7, 5, 9, 4), labelled A to E under each bar. Bars grow from zero height, staggered 150 ms apart, 800 ms each. Value label appears above each bar when it finishes. |
 | f3 | draw | 3 s | A sine-like path (2 periods across the frame, 4 px stroke, orange) draws on from left to right over 2 s, then a teal dot (r = 8) travels along the path 2 to 3 s. |
 | f4 | morph | 2 s, loop | A teal circle (r = 60) morphs to a rounded square (120 px, radius 16) while rotating 90 degrees and changing colour to orange, then back. Must loop seamlessly (frame 0 equals frame after last). |
+| f6 | pathmorph | 2 s, loop | A teal square morphs into an orange triangle and back, as a general path morph (`d` track). Must loop seamlessly. |
 | f5 | sequence | 6 s | Three scenes of 2 s each with 400 ms cross-fades: scene 1 = f1 title text static, scene 2 = static bar chart from f2, scene 3 = text "Done ✓ 完成 Ünïcödé" centred (32 px). Tests multi-scene timeline, unicode and CJK text. |
 
 ## What to measure per engine

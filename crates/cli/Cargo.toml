@@ -8,8 +8,13 @@ edition.workspace = true
 name = "animatio"
 path = "src/main.rs"
 
+[features]
+default = ["cjk"]
+# Bundles Noto Sans SC (8 MB) so CJK text can be drawn.
+cjk = ["animatio-core/cjk"]
+
 [dependencies]
-animatio-core = { path = "../core" }
+animatio-core = { path = "../core", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 clap = { version = "4.6", features = ["derive"] }

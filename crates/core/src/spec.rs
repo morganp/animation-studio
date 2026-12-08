@@ -22,9 +22,111 @@ pub struct Scene {
     /// static state; make that the most informative frame, since still
     /// renders and non-animating viewers show exactly that.
     pub elements: Vec<Element>,
-    /// Keyframe tracks. At most one track per (target, property).
+    /// Keyframe tracks. Tracks for the same target and property must not
+    /// overlap in time.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tracks: Vec<Track>,
+    /// Named animations that expand to keyframe tracks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<Preset>,
+    /// Scenes shown one after another, drawn above `elements`. Their
+    /// durations must add up to `canvas.duration`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub scenes: Vec<SceneBlock>,
+}
+
+/// One scene in a sequence. Times in its tracks and presets count from the
+/// start of this scene, not of the whole animation.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct SceneBlock {
+    /// Unique name, needed only if a track animates the scene as a whole.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// How long the scene is shown, in seconds.
+    pub duration: f64,
+    /// Elements of this scene in paint order.
+    pub elements: Vec<Element>,
+    /// Tracks with times relative to the scene start.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tracks: Vec<Track>,
+    /// Presets with times relative to the scene start.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<Preset>,
+    /// How this scene replaces the previous one. Default is a cut. Not
+    /// allowed on the first scene.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transition: Option<Transition>,
+}
+
+/// A transition between two scenes.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize, JsonSchema)]
+#[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
+pub enum Transition {
+    /// Fade the previous scene out and this one in, centred on the boundary.
+    Crossfade {
+        /// Length of the fade in seconds.
+        duration: f64,
+    },
+}
+
+/// A named animation on one element. It expands to keyframe tracks.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize, JsonSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct Preset {
+    /// Id of the element to animate.
+    pub target: String,
+    /// Which animation to apply.
+    #[serde(rename = "use")]
+    pub kind: PresetKind,
+    /// Start time in seconds. Default 0.
+    #[serde(default)]
+    pub start: f64,
+    /// Length in seconds.
+    pub duration: f64,
+    /// Easing. Default "easeInOut".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ease: Option<Ease>,
+    /// Horizontal offset for slideIn and slideOut, in pixels. Default 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dx: Option<f64>,
+    /// Vertical offset for slideIn and slideOut, in pixels. Default 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dy: Option<f64>,
+    /// For grow on a rect: the edge that stays fixed. Default "bottom".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<Edge>,
+}
+
+/// The built-in presets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum PresetKind {
+    /// Opacity from 0 to the element's own opacity.
+    FadeIn,
+    /// Opacity from the element's own opacity to 0.
+    FadeOut,
+    /// Move from an offset (dx, dy) to the element's own position.
+    SlideIn,
+    /// Move from the element's own position to an offset (dx, dy).
+    SlideOut,
+    /// Draw a path from its start to its end.
+    DrawOn,
+    /// Move an element with `alongPath` from the path start to its end.
+    FollowPath,
+    /// Grow from nothing: a rect from one edge, a circle from its centre,
+    /// anything else by scale.
+    Grow,
+}
+
+/// An edge of a rect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum Edge {
+    Top,
+    Bottom,
+    Left,
+    Right,
 }
 
 /// Output size and timing.
@@ -370,7 +472,7 @@ pub struct Track {
 pub struct Keyframe {
     /// Time in seconds from the start of the scene.
     pub t: f64,
-    /// A number, or a colour string for `fill` and `stroke`.
+    /// A number, a colour string for `fill` and `stroke`, or SVG path data for `d`.
     pub value: Value,
     /// Easing of the segment that arrives at this keyframe. Default "linear".
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -382,19 +484,20 @@ pub struct Keyframe {
 #[serde(untagged)]
 pub enum Value {
     Number(f64),
-    Color(String),
+    Text(String),
 }
 
-/// Easing functions. All of them map onto SMIL and CSS timing functions.
+/// Easing functions. Each is a cubic bezier or a step, so video frames and
+/// SMIL animation agree exactly.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Ease {
     Linear,
-    /// Cubic ease in.
+    /// cubic-bezier(0.32, 0, 0.67, 0).
     EaseIn,
-    /// Cubic ease out.
+    /// cubic-bezier(0.33, 1, 0.68, 1).
     EaseOut,
-    /// Cubic ease in and out.
+    /// cubic-bezier(0.65, 0, 0.35, 1).
     EaseInOut,
     /// Jump to the new value at the start of the segment.
     StepStart,
@@ -431,6 +534,9 @@ pub enum Property {
     Scale,
     DrawProgress,
     PathProgress,
+    /// Path data of a path element. Keyframes are morphed by sampling each
+    /// outline at matching points, so each must be a single subpath.
+    D,
 }
 
 /// What kind of value a property takes.
@@ -444,6 +550,8 @@ pub enum ValueKind {
     Unit,
     /// A colour string.
     Color,
+    /// SVG path data with a single subpath.
+    PathData,
 }
 
 impl Property {
@@ -473,6 +581,119 @@ impl Property {
             P::X1 | P::Y1 | P::X2 | P::Y2 => (kind == Kind::Line).then_some(V::Number),
             P::FontSize => (kind == Kind::Text).then_some(V::Size),
             P::DrawProgress => (kind == Kind::Path).then_some(V::Unit),
+            P::D => (kind == Kind::Path).then_some(V::PathData),
+        }
+    }
+}
+
+/// Runs `$body` on the inner struct of whichever variant `$el` is.
+macro_rules! each_variant {
+    ($el:expr, $e:ident => $body:expr) => {
+        match $el {
+            Element::Rect($e) => $body,
+            Element::Circle($e) => $body,
+            Element::Line($e) => $body,
+            Element::Path($e) => $body,
+            Element::Text($e) => $body,
+            Element::Group($e) => $body,
+        }
+    };
+}
+
+/// Like `each_variant`, but only for elements that are drawn (not groups).
+macro_rules! each_drawable {
+    ($el:expr, $e:ident => $body:expr) => {
+        match $el {
+            Element::Rect($e) => $body,
+            Element::Circle($e) => $body,
+            Element::Line($e) => $body,
+            Element::Path($e) => $body,
+            Element::Text($e) => $body,
+            Element::Group(_) => {}
+        }
+    };
+}
+
+impl Element {
+    /// Sets a numeric property. Does nothing if this element type does not
+    /// have it; validation has already ruled that out.
+    pub fn set_number(&mut self, property: Property, v: f64) {
+        use Property as P;
+        match property {
+            P::Opacity => each_variant!(self, e => e.opacity = Some(v)),
+            P::TranslateX => each_variant!(self, e => e.translate_x = Some(v)),
+            P::TranslateY => each_variant!(self, e => e.translate_y = Some(v)),
+            P::Rotate => each_variant!(self, e => e.rotate = Some(v)),
+            P::Scale => each_variant!(self, e => e.scale = Some(v)),
+            P::PathProgress => each_variant!(self, e => e.path_progress = Some(v)),
+            P::StrokeWidth => each_drawable!(self, e => e.stroke_width = Some(v)),
+            _ => match (self, property) {
+                (Element::Rect(e), P::X) => e.x = v,
+                (Element::Rect(e), P::Y) => e.y = v,
+                (Element::Rect(e), P::Width) => e.width = v,
+                (Element::Rect(e), P::Height) => e.height = v,
+                (Element::Rect(e), P::Rx) => e.rx = Some(v),
+                (Element::Circle(e), P::Cx) => e.cx = v,
+                (Element::Circle(e), P::Cy) => e.cy = v,
+                (Element::Circle(e), P::R) => e.r = v,
+                (Element::Line(e), P::X1) => e.x1 = v,
+                (Element::Line(e), P::Y1) => e.y1 = v,
+                (Element::Line(e), P::X2) => e.x2 = v,
+                (Element::Line(e), P::Y2) => e.y2 = v,
+                (Element::Path(e), P::DrawProgress) => e.draw_progress = Some(v),
+                (Element::Text(e), P::X) => e.x = v,
+                (Element::Text(e), P::Y) => e.y = v,
+                (Element::Text(e), P::FontSize) => e.font_size = v,
+                _ => {}
+            },
+        }
+    }
+
+    /// Sets a colour or path data property.
+    pub fn set_text(&mut self, property: Property, v: String) {
+        match property {
+            Property::Fill => each_drawable!(self, e => e.fill = Some(v)),
+            Property::Stroke => each_drawable!(self, e => e.stroke = Some(v)),
+            Property::D => {
+                if let Element::Path(e) = self {
+                    e.d = v;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The static value of a numeric property, with defaults applied.
+    pub fn number(&self, property: Property) -> Option<f64> {
+        use Property as P;
+        let c = self.common();
+        match property {
+            P::Opacity => Some(c.opacity.unwrap_or(1.0)),
+            P::TranslateX => Some(c.translate_x.unwrap_or(0.0)),
+            P::TranslateY => Some(c.translate_y.unwrap_or(0.0)),
+            P::Rotate => Some(c.rotate.unwrap_or(0.0)),
+            P::Scale => Some(c.scale.unwrap_or(1.0)),
+            P::PathProgress => Some(c.path_progress.unwrap_or(0.0)),
+            P::StrokeWidth => Some(c.stroke_width.unwrap_or(1.0)),
+            _ => match (self, property) {
+                (Element::Rect(e), P::X) => Some(e.x),
+                (Element::Rect(e), P::Y) => Some(e.y),
+                (Element::Rect(e), P::Width) => Some(e.width),
+                (Element::Rect(e), P::Height) => Some(e.height),
+                (Element::Rect(e), P::Rx) => Some(e.rx.unwrap_or(0.0)),
+                (Element::Circle(e), P::Cx) => Some(e.cx),
+                (Element::Circle(e), P::Cy) => Some(e.cy),
+                (Element::Circle(e), P::R) => Some(e.r),
+                (Element::Line(e), P::X1) => Some(e.x1),
+                (Element::Line(e), P::Y1) => Some(e.y1),
+                (Element::Line(e), P::X2) => Some(e.x2),
+                (Element::Line(e), P::Y2) => Some(e.y2),
+                (Element::Path(e), P::DrawProgress) => Some(e.draw_progress.unwrap_or(1.0)),
+                (Element::Text(e), P::X) => Some(e.x),
+                (Element::Text(e), P::Y) => Some(e.y),
+                (Element::Text(e), P::FontSize) => Some(e.font_size),
+                _ => None,
+            },
         }
     }
 }

@@ -7,12 +7,11 @@
     "duration": 6,
     "background": "#ffffff"
   },
-  "elements": [
+  "elements": [],
+  "scenes": [
     {
-      "type": "group",
-      "id": "scene1",
-      "opacity": 0,
-      "children": [
+      "duration": 2,
+      "elements": [
         {
           "type": "text",
           "id": "s1-title",
@@ -37,10 +36,8 @@
       ]
     },
     {
-      "type": "group",
-      "id": "scene2",
-      "opacity": 0,
-      "children": [
+      "duration": 2,
+      "elements": [
         {
           "type": "line",
           "x1": 120,
@@ -195,12 +192,19 @@
           "anchor": "middle",
           "fill": "#1f2937"
         }
-      ]
+      ],
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.4
+      }
     },
     {
-      "type": "group",
-      "id": "scene3",
-      "children": [
+      "duration": 2,
+      "transition": {
+        "type": "crossfade",
+        "duration": 0.4
+      },
+      "elements": [
         {
           "type": "text",
           "x": 320,
@@ -209,70 +213,6 @@
           "fontSize": 32,
           "anchor": "middle",
           "fill": "#1f2937"
-        }
-      ]
-    }
-  ],
-  "tracks": [
-    {
-      "target": "scene1",
-      "property": "opacity",
-      "keyframes": [
-        {
-          "t": 0,
-          "value": 1
-        },
-        {
-          "t": 1.8,
-          "value": 1
-        },
-        {
-          "t": 2.2,
-          "value": 0
-        }
-      ]
-    },
-    {
-      "target": "scene2",
-      "property": "opacity",
-      "keyframes": [
-        {
-          "t": 0,
-          "value": 0
-        },
-        {
-          "t": 1.8,
-          "value": 0
-        },
-        {
-          "t": 2.2,
-          "value": 1
-        },
-        {
-          "t": 3.8,
-          "value": 1
-        },
-        {
-          "t": 4.2,
-          "value": 0
-        }
-      ]
-    },
-    {
-      "target": "scene3",
-      "property": "opacity",
-      "keyframes": [
-        {
-          "t": 0,
-          "value": 0
-        },
-        {
-          "t": 3.8,
-          "value": 0
-        },
-        {
-          "t": 4.2,
-          "value": 1
         }
       ]
     }

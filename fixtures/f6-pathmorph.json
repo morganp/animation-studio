@@ -1,0 +1,63 @@
+{
+  "version": 0,
+  "canvas": {
+    "width": 640,
+    "height": 360,
+    "fps": 30,
+    "duration": 2,
+    "background": "#ffffff",
+    "loop": true
+  },
+  "elements": [
+    {
+      "type": "path",
+      "id": "shape",
+      "d": "M 320 100 L 410 260 L 230 260 Z",
+      "fill": "#c2410c",
+      "stroke": "#1f2937",
+      "strokeWidth": 3
+    }
+  ],
+  "tracks": [
+    {
+      "target": "shape",
+      "property": "d",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": "M 250 110 L 390 110 L 390 250 L 250 250 Z"
+        },
+        {
+          "t": 1,
+          "value": "M 320 100 L 410 260 L 230 260 Z",
+          "ease": "easeInOut"
+        },
+        {
+          "t": 2,
+          "value": "M 250 110 L 390 110 L 390 250 L 250 250 Z",
+          "ease": "easeInOut"
+        }
+      ]
+    },
+    {
+      "target": "shape",
+      "property": "fill",
+      "keyframes": [
+        {
+          "t": 0,
+          "value": "#0f766e"
+        },
+        {
+          "t": 1,
+          "value": "#c2410c",
+          "ease": "easeInOut"
+        },
+        {
+          "t": 2,
+          "value": "#0f766e",
+          "ease": "easeInOut"
+        }
+      ]
+    }
+  ]
+}

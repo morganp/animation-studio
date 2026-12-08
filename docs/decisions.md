@@ -95,6 +95,24 @@ Proposed caps, configurable downward only by the caller: 1920x1080, 60 fps, 60 s
 - Golden tests hash raw frames for selected t, and check frame count, duration and dimensions. Hash frames, not containers.
 - Borrowed from the Animate skill: a contact sheet output (grid of sampled frames as one PNG) so a calling agent can check a render cheaply before asking for the full file.
 
+## D10. Motion semantics (M1)
+
+- **Easing**: every ease is a cubic bezier or a step. `easeIn`, `easeOut`, `easeInOut` are fixed control points (0.32, 0, 0.67, 0), (0.33, 1, 0.68, 1), (0.65, 0, 0.35, 1). SMIL `keySplines` and CSS `cubic-bezier()` take the same numbers, so video and animated SVG agree exactly. The ease on a keyframe shapes the segment arriving at it.
+- **Holds**: before its first keyframe a track holds the first value, after its last it holds the last.
+- **Colour**: mixed in Oklab, which avoids the muddy midpoint of sRGB mixing. SMIL mixes in sRGB, so the SVG export will bake colour tracks into sampled keyframes.
+- **Morph**: a `d` track samples each keyframe path to 128 points at equal arc length and blends point by point. A morphed path is always drawn as its sampled outline, so it does not change shape slightly when a keyframe is reached. Single subpath only. The first point of each path is matched to the first of the next, so authors control twist by where a path starts.
+- **Presets** expand to tracks at compile time, using the element's static attributes as the resting values. `grow` on a rect animates the edge geometry, not scale, so strokes and corners do not distort.
+- **Scenes** become groups. Scene-local times are shifted by the scene start. A crossfade is two linear opacity ramps centred on the boundary. This is not a true pixel mix (both scenes are partly transparent mid-fade, so the background shows through), which is the price of staying SVG expressible.
+- **Overlap**: several tracks or presets may drive one property if they do not overlap in time. Between two pieces the earlier value holds. Overlap is a compile error naming both sources.
+
+## D11. Encoding (M1)
+
+- Frames are rendered in parallel in chunks and piped to ffmpeg as raw RGBA, so memory stays bounded at the largest sizes.
+- MP4: libx264, crf 18, yuv420p, tagged BT.709 limited range, `+faststart`, fixed 4 threads.
+- GIF: two passes over the frames, `palettegen=stats_mode=diff` then `paletteuse=dither=sierra2_4a:diff_mode=rectangle`. Rendering twice costs less than buffering every frame. Loops only if `canvas.loop` is true.
+- `-fflags +bitexact` and no metadata, so the same spec gives the same bytes with the same ffmpeg build. A different ffmpeg version may give different bytes; frame hashes are the stable contract.
+- Output is written to a temporary sibling file and renamed, so a failed render never leaves a partial file at the requested path.
+
 ## Deferred
 
 - Timing-diagram layer (WaveDrom-style signals lowering into the core spec) for AXI and handshake explainers.

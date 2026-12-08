@@ -2,11 +2,14 @@
 //! types; this checks ranges, references, caps and font coverage, and
 //! reports every problem it finds, each with a path into the document.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::spec::{Ease, Element, Kind, Scene, Track, Value, ValueKind, SPEC_VERSION};
+use crate::spec::{
+    Ease, Element, Kind, Preset, PresetKind, Scene, Track, Transition, Value, ValueKind,
+    SPEC_VERSION,
+};
 use crate::{color, fonts, geom};
 
 /// Hard caps. They bound CPU, memory and output size for untrusted input.
@@ -22,6 +25,7 @@ pub mod limits {
     pub const MAX_GROUP_DEPTH: usize = 8;
     pub const MAX_TRACKS: usize = 1000;
     pub const MAX_KEYFRAMES_PER_TRACK: usize = 200;
+    pub const MAX_SCENES: usize = 50;
     pub const MAX_TEXT_CHARS: usize = 500;
     pub const MAX_PATH_BYTES: usize = 20_000;
     pub const MAX_COORDINATE: f64 = 1.0e6;
@@ -36,11 +40,18 @@ pub struct Issue {
     pub message: String,
 }
 
+/// What validation knows about an element with an id.
+#[derive(Clone, Copy)]
+struct Known {
+    kind: Kind,
+    has_along_path: bool,
+}
+
 struct Checker<'a> {
     issues: Vec<Issue>,
-    /// Element id to its kind and whether it has `alongPath`.
-    ids: HashMap<&'a str, (Kind, bool)>,
-    count: usize,
+    ids: HashMap<&'a str, Known>,
+    elements: usize,
+    tracks: usize,
 }
 
 impl<'a> Checker<'a> {
@@ -77,7 +88,27 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn id(&mut self, path: &str, id: &'a str, kind: Kind, has_along_path: bool) {
+    fn ease(&mut self, path: &str, ease: Option<Ease>) {
+        if let Some(Ease::CubicBezier(p)) = ease {
+            let finite = p.iter().all(|v| v.is_finite() && v.abs() <= 10.0);
+            if !finite || !(0.0..=1.0).contains(&p[0]) || !(0.0..=1.0).contains(&p[2]) {
+                self.issue(path, "cubicBezier is [x1, y1, x2, y2] with x1 and x2 from 0 to 1");
+            }
+        }
+    }
+
+    fn path_data(&mut self, path: &str, d: &str, morph: bool) {
+        if d.len() > limits::MAX_PATH_BYTES {
+            self.issue(path, format!("longer than {} bytes", limits::MAX_PATH_BYTES));
+            return;
+        }
+        let result = if morph { geom::outline(d).map(|_| ()) } else { geom::measure(d).map(|_| ()) };
+        if let Err(message) = result {
+            self.issue(path, message);
+        }
+    }
+
+    fn id(&mut self, path: &str, id: &'a str, known: Known) {
         let mut chars = id.chars();
         let ok = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
             && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
@@ -88,7 +119,7 @@ impl<'a> Checker<'a> {
                 "must start with a letter and use only letters, digits, \"_\" and \"-\" (at most 64)",
             );
         }
-        if self.ids.insert(id, (kind, has_along_path)).is_some() {
+        if self.ids.insert(id, known).is_some() {
             self.issue(format!("{path}.id"), format!("duplicate id \"{id}\""));
         }
     }
@@ -102,10 +133,10 @@ impl<'a> Checker<'a> {
     fn element(&mut self, path: &str, el: &'a Element, depth: usize) {
         use ValueKind::{Number, Size, Unit};
 
-        self.count += 1;
+        self.elements += 1;
         let c = el.common();
         if let Some(id) = c.id {
-            self.id(path, id, el.kind(), c.along_path.is_some());
+            self.id(path, id, Known { kind: el.kind(), has_along_path: c.along_path.is_some() });
         }
         self.paint(path, "fill", c.fill);
         self.paint(path, "stroke", c.stroke);
@@ -143,14 +174,7 @@ impl<'a> Checker<'a> {
             }
             Element::Path(e) => {
                 self.opt(path, "drawProgress", Unit, e.draw_progress);
-                if e.d.len() > limits::MAX_PATH_BYTES {
-                    self.issue(
-                        format!("{path}.d"),
-                        format!("longer than {} bytes", limits::MAX_PATH_BYTES),
-                    );
-                } else if let Err(message) = geom::measure(&e.d) {
-                    self.issue(format!("{path}.d"), message);
-                }
+                self.path_data(&format!("{path}.d"), &e.d, false);
             }
             Element::Text(e) => {
                 self.number(&format!("{path}.x"), Number, e.x);
@@ -195,9 +219,9 @@ impl<'a> Checker<'a> {
         for (i, el) in elements.iter().enumerate() {
             let here = format!("{path}[{i}]");
             if let Some(target) = el.common().along_path {
-                match self.ids.get(target) {
-                    Some((Kind::Path, _)) => {}
-                    Some((kind, _)) => self.issue(
+                match self.ids.get(target).map(|k| k.kind) {
+                    Some(Kind::Path) => {}
+                    Some(kind) => self.issue(
                         format!("{here}.alongPath"),
                         format!("\"{target}\" is a {}, not a path", kind.name()),
                     ),
@@ -213,25 +237,35 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Looks up a target id, reporting an issue if no element has it.
+    fn target(&mut self, path: &str, target: &str) -> Option<Known> {
+        let known = self.ids.get(target).copied();
+        if known.is_none() {
+            self.issue(format!("{path}.target"), format!("no element has id \"{target}\""));
+        }
+        known
+    }
+
+    fn tracks(&mut self, path: &str, tracks: &'a [Track], duration: f64) {
+        self.tracks += tracks.len();
+        for (i, track) in tracks.iter().enumerate() {
+            self.track(&format!("{path}[{i}]"), track, duration);
+        }
+    }
+
     fn track(&mut self, path: &str, track: &'a Track, duration: f64) {
         let name = track.property.name();
-        let value_kind = match self.ids.get(track.target.as_str()) {
-            None => {
-                self.issue(
-                    format!("{path}.target"),
-                    format!("no element has id \"{}\"", track.target),
-                );
-                None
-            }
-            Some(&(kind, has_along_path)) => match track.property.kind_on(kind) {
+        let value_kind = match self.target(path, &track.target) {
+            None => None,
+            Some(known) => match track.property.kind_on(known.kind) {
                 None => {
                     self.issue(
                         format!("{path}.property"),
-                        format!("a {} has no property \"{name}\"", kind.name()),
+                        format!("a {} has no property \"{name}\"", known.kind.name()),
                     );
                     None
                 }
-                Some(_) if name == "pathProgress" && !has_along_path => {
+                Some(_) if name == "pathProgress" && !known.has_along_path => {
                     self.issue(
                         format!("{path}.property"),
                         format!("\"{}\" has no alongPath, so pathProgress does nothing", track.target),
@@ -264,42 +298,86 @@ impl<'a> Checker<'a> {
                 previous = k.t;
             }
 
+            let value_path = format!("{here}.value");
             match (value_kind, &k.value) {
-                (Some(ValueKind::Color), Value::Color(s)) => {
+                (Some(ValueKind::Color), Value::Text(s)) => {
                     // Interpolating to or from "none" has no meaning, so only colours here.
                     if color::parse(s).is_none() {
                         self.issue(
-                            format!("{here}.value"),
+                            value_path,
                             format!("\"{s}\" is not a colour; use \"#rgb\" or \"#rrggbb\""),
                         );
                     }
                 }
+                (Some(ValueKind::PathData), Value::Text(d)) => self.path_data(&value_path, d, true),
                 (Some(ValueKind::Color), Value::Number(_)) => {
-                    self.issue(format!("{here}.value"), format!("\"{name}\" needs a colour string"));
+                    self.issue(value_path, format!("\"{name}\" needs a colour string"));
                 }
-                (Some(_), Value::Color(_)) => {
-                    self.issue(format!("{here}.value"), format!("\"{name}\" needs a number"));
+                (Some(ValueKind::PathData), Value::Number(_)) => {
+                    self.issue(value_path, format!("\"{name}\" needs a path data string"));
                 }
-                (Some(kind), Value::Number(v)) => self.number(&format!("{here}.value"), kind, *v),
+                (Some(_), Value::Text(_)) => {
+                    self.issue(value_path, format!("\"{name}\" needs a number"));
+                }
+                (Some(kind), Value::Number(v)) => self.number(&value_path, kind, *v),
                 (None, _) => {}
             }
 
-            if let Some(Ease::CubicBezier(p)) = k.ease {
-                let finite = p.iter().all(|v| v.is_finite() && v.abs() <= 10.0);
-                if !finite || !(0.0..=1.0).contains(&p[0]) || !(0.0..=1.0).contains(&p[2]) {
-                    self.issue(
-                        format!("{here}.ease"),
-                        "cubicBezier is [x1, y1, x2, y2] with x1 and x2 from 0 to 1",
-                    );
-                }
+            self.ease(&format!("{here}.ease"), k.ease);
+        }
+    }
+
+    fn presets(&mut self, path: &str, presets: &'a [Preset], duration: f64) {
+        self.tracks += presets.len();
+        for (i, preset) in presets.iter().enumerate() {
+            self.preset(&format!("{path}[{i}]"), preset, duration);
+        }
+    }
+
+    fn preset(&mut self, path: &str, preset: &'a Preset, duration: f64) {
+        let start_ok = preset.start.is_finite() && preset.start >= 0.0;
+        if !start_ok {
+            self.issue(format!("{path}.start"), "must be 0 or more");
+        }
+        if !preset.duration.is_finite() || preset.duration <= 0.0 {
+            self.issue(format!("{path}.duration"), "must be above 0");
+        } else if start_ok && preset.start + preset.duration > duration + 1e-9 {
+            self.issue(path, format!("ends after the duration ({duration})"));
+        }
+        self.ease(&format!("{path}.ease"), preset.ease);
+
+        let slide = matches!(preset.kind, PresetKind::SlideIn | PresetKind::SlideOut);
+        if slide {
+            self.opt(path, "dx", ValueKind::Number, preset.dx);
+            self.opt(path, "dy", ValueKind::Number, preset.dy);
+            if preset.dx.unwrap_or(0.0) == 0.0 && preset.dy.unwrap_or(0.0) == 0.0 {
+                self.issue(path, "a slide needs a non-zero dx or dy");
             }
+        } else if preset.dx.is_some() || preset.dy.is_some() {
+            self.issue(path, "dx and dy only apply to slideIn and slideOut");
+        }
+
+        let Some(known) = self.target(path, &preset.target) else { return };
+        match preset.kind {
+            PresetKind::DrawOn if known.kind != Kind::Path => self.issue(
+                format!("{path}.use"),
+                format!("drawOn needs a path, but \"{}\" is a {}", preset.target, known.kind.name()),
+            ),
+            PresetKind::FollowPath if !known.has_along_path => self.issue(
+                format!("{path}.use"),
+                format!("followPath needs alongPath on \"{}\"", preset.target),
+            ),
+            _ => {}
+        }
+        if preset.from.is_some() && !(preset.kind == PresetKind::Grow && known.kind == Kind::Rect) {
+            self.issue(format!("{path}.from"), "only applies to grow on a rect");
         }
     }
 }
 
 /// Checks a parsed scene. An empty result means the scene is valid.
 pub fn validate(scene: &Scene) -> Vec<Issue> {
-    let mut c = Checker { issues: Vec::new(), ids: HashMap::new(), count: 0 };
+    let mut c = Checker { issues: Vec::new(), ids: HashMap::new(), elements: 0, tracks: 0 };
 
     if scene.version != SPEC_VERSION {
         c.issue("version", format!("unsupported version {}; use {SPEC_VERSION}", scene.version));
@@ -340,32 +418,73 @@ pub fn validate(scene: &Scene) -> Vec<Issue> {
             format!("\"{}\" is not a colour; use \"#rgb\" or \"#rrggbb\"", canvas.background),
         );
     }
+    let duration = if duration_ok { canvas.duration } else { limits::MAX_DURATION };
 
+    // Elements first, everywhere, so tracks and presets can refer to any id.
     c.elements("elements", &scene.elements, 0);
-    if c.count > limits::MAX_ELEMENTS {
+    if scene.scenes.len() > limits::MAX_SCENES {
+        c.issue("scenes", format!("more than {} scenes", limits::MAX_SCENES));
+        return c.issues;
+    }
+    for (i, block) in scene.scenes.iter().enumerate() {
+        let path = format!("scenes[{i}]");
+        // A scene becomes a group, so its elements sit one level down.
+        c.elements(&format!("{path}.elements"), &block.elements, 1);
+        if let Some(id) = block.id.as_deref() {
+            c.id(&path, id, Known { kind: Kind::Group, has_along_path: false });
+        }
+    }
+    if c.elements > limits::MAX_ELEMENTS {
         c.issue("elements", format!("more than {} elements", limits::MAX_ELEMENTS));
     }
     c.along_paths("elements", &scene.elements);
+    for (i, block) in scene.scenes.iter().enumerate() {
+        c.along_paths(&format!("scenes[{i}].elements"), &block.elements);
+    }
 
-    if scene.tracks.len() > limits::MAX_TRACKS {
-        c.issue("tracks", format!("more than {} tracks", limits::MAX_TRACKS));
-    } else {
-        let duration = if duration_ok { canvas.duration } else { limits::MAX_DURATION };
-        let mut seen = HashSet::new();
-        for (i, track) in scene.tracks.iter().enumerate() {
-            let path = format!("tracks[{i}]");
-            if !seen.insert((track.target.as_str(), track.property)) {
+    c.tracks("tracks", &scene.tracks, duration);
+    c.presets("presets", &scene.presets, duration);
+
+    let mut total = 0.0;
+    let mut scene_durations_ok = true;
+    for (i, block) in scene.scenes.iter().enumerate() {
+        let path = format!("scenes[{i}]");
+        let ok = block.duration.is_finite() && block.duration > 0.0 && block.duration <= limits::MAX_DURATION;
+        if !ok {
+            c.issue(format!("{path}.duration"), "must be above 0 and within the canvas duration");
+            scene_durations_ok = false;
+            continue;
+        }
+        total += block.duration;
+        c.tracks(&format!("{path}.tracks"), &block.tracks, block.duration);
+        c.presets(&format!("{path}.presets"), &block.presets, block.duration);
+
+        if let Some(Transition::Crossfade { duration: fade }) = block.transition {
+            let previous = if i > 0 { scene.scenes[i - 1].duration } else { 0.0 };
+            if i == 0 {
+                c.issue(format!("{path}.transition"), "the first scene has nothing to transition from");
+            } else if !fade.is_finite() || fade <= 0.0 {
+                c.issue(format!("{path}.transition.duration"), "must be above 0");
+            } else if fade > block.duration.min(previous) {
                 c.issue(
-                    &path,
-                    format!(
-                        "second track for \"{}\" {}; merge the keyframes into one track",
-                        track.target,
-                        track.property.name()
-                    ),
+                    format!("{path}.transition.duration"),
+                    "must not be longer than this scene or the one before it",
                 );
             }
-            c.track(&path, track, duration);
         }
+    }
+    if !scene.scenes.is_empty() && scene_durations_ok && duration_ok && (total - canvas.duration).abs() > 1e-6 {
+        c.issue(
+            "scenes",
+            format!(
+                "scene durations add up to {total}, but canvas.duration is {}",
+                canvas.duration
+            ),
+        );
+    }
+
+    if c.tracks > limits::MAX_TRACKS {
+        c.issue("tracks", format!("more than {} tracks and presets", limits::MAX_TRACKS));
     }
 
     c.issues

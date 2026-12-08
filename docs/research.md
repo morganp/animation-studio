@@ -100,6 +100,21 @@ Claude Code skills from the SecondBrain note:
 - First class: animated SVG and GIF (ffmpeg palettegen plus paletteuse).
 - Optional: WebM VP9, APNG, animated WebP, Lottie export. Skip animated AVIF.
 
+## Benchmark of the built tool (M1, 2026-12-08)
+
+`animatio render` release build, best of 5, whole process including ffmpeg. Load average was about 8 from other work, so an idle machine would be a little faster.
+
+| Fixture | Frames | MP4 time | MP4 size | GIF time | GIF size |
+|---|---|---|---|---|---|
+| f1-title | 90 | 0.15 s | 29 KB | 0.20 s | 90 KB |
+| f2-bars | 90 | 0.13 s | 9 KB | 0.18 s | 68 KB |
+| f3-draw | 90 | 0.12 s | 16 KB | 0.15 s | 14 KB |
+| f4-morph | 60 | 0.12 s | 23 KB | 0.16 s | 52 KB |
+| f5-sequence | 180 | 0.31 s | 33 KB | 0.49 s | 144 KB |
+| f6-pathmorph | 60 | 0.13 s | 33 KB | 0.18 s | 89 KB |
+
+This is faster than any trial engine, because frames render in parallel and the per-frame cost is one SVG parse and one rasterise. GIF renders the frames twice (palette pass, then mapping pass) and still finishes in under half a second.
+
 ## Not tested
 
 - Clean, unloaded timings.

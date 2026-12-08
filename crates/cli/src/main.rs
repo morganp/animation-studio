@@ -1,10 +1,11 @@
 //! Thin command line wrapper over animatio-core. Every command prints one
 //! JSON object on stdout and exits 0 on success, 1 on failure.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use animatio_core::{Format, Timeline, encode};
+use clap::{Parser, Subcommand, ValueEnum};
 use serde_json::{Value, json};
 
 #[derive(Parser)]
@@ -14,6 +15,12 @@ struct Cli {
     command: Command,
 }
 
+#[derive(Clone, Copy, ValueEnum)]
+enum OutputFormat {
+    Mp4,
+    Gif,
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Check a scene spec and report every problem.
@@ -21,7 +28,30 @@ enum Command {
         /// Path to the scene spec JSON.
         spec: PathBuf,
     },
-    /// Render the static state of a scene to a PNG.
+    /// Render the animation to a file. The format comes from --format or
+    /// the output extension (.mp4, .gif).
+    Render {
+        /// Path to the scene spec JSON.
+        spec: PathBuf,
+        /// Where to write the animation.
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Output format. Default: from the output extension.
+        #[arg(short, long, value_enum)]
+        format: Option<OutputFormat>,
+    },
+    /// Render one frame to a PNG.
+    Frame {
+        /// Path to the scene spec JSON.
+        spec: PathBuf,
+        /// Time of the frame in seconds.
+        #[arg(short, long)]
+        t: f64,
+        /// Where to write the PNG.
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+    /// Render the static state of a scene (no tracks applied) to a PNG.
     Still {
         /// Path to the scene spec JSON.
         spec: PathBuf,
@@ -29,19 +59,33 @@ enum Command {
         #[arg(short, long)]
         output: PathBuf,
     },
+    /// Render evenly spaced frames as one labelled PNG, for a quick check.
+    Sheet {
+        /// Path to the scene spec JSON.
+        spec: PathBuf,
+        /// Where to write the PNG.
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Number of frames to show (1 to 64).
+        #[arg(short, long, default_value_t = 12)]
+        count: u32,
+        /// Tiles per row (1 to 8).
+        #[arg(long, default_value_t = 4)]
+        columns: u32,
+    },
     /// Print the JSON Schema of the scene spec.
     Schema,
 }
 
-fn failure(issues: Vec<animatio_core::Issue>) -> Value {
-    json!({ "ok": false, "errors": issues })
+fn failure(error: &animatio_core::Error) -> Value {
+    json!({ "ok": false, "errors": error.issues() })
 }
 
 fn message(text: String) -> Value {
     json!({ "ok": false, "errors": [{ "path": "", "message": text }] })
 }
 
-fn load(spec: &PathBuf) -> Result<animatio_core::Scene, Value> {
+fn load(spec: &Path) -> Result<Timeline, Value> {
     let limit = animatio_core::limits::MAX_SPEC_BYTES as u64;
     let size = std::fs::metadata(spec)
         .map_err(|e| message(format!("cannot read {}: {e}", spec.display())))?
@@ -51,37 +95,85 @@ fn load(spec: &PathBuf) -> Result<animatio_core::Scene, Value> {
     }
     let json = std::fs::read_to_string(spec)
         .map_err(|e| message(format!("cannot read {}: {e}", spec.display())))?;
-    animatio_core::parse(&json).map_err(|e| failure(e.issues()))
+    let scene = animatio_core::parse(&json).map_err(|e| failure(&e))?;
+    animatio_core::compile(&scene).map_err(|e| failure(&e))
+}
+
+fn write_png(frame: &animatio_core::Frame, output: &Path) -> Result<Value, Value> {
+    let png = frame.png().map_err(|e| failure(&e))?;
+    let (output, temp) = encode::prepare(output, ".tmp").map_err(|e| failure(&e))?;
+    std::fs::write(&temp, &png)
+        .and_then(|()| std::fs::rename(&temp, &output))
+        .map_err(|e| message(format!("cannot write {}: {e}", output.display())))?;
+    Ok(json!({
+        "ok": true,
+        "path": std::fs::canonicalize(&output).unwrap_or(output),
+        "mime": "image/png",
+        "bytes": png.len(),
+        "width": frame.width(),
+        "height": frame.height(),
+        "sha256": encode::sha256_hex(&png),
+    }))
+}
+
+fn format_for(format: Option<OutputFormat>, output: &Path) -> Result<Format, Value> {
+    if let Some(format) = format {
+        return Ok(match format {
+            OutputFormat::Mp4 => Format::Mp4,
+            OutputFormat::Gif => Format::Gif,
+        });
+    }
+    match output.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        Some("mp4") => Ok(Format::Mp4),
+        Some("gif") => Ok(Format::Gif),
+        _ => Err(message(format!(
+            "cannot tell the format from {}; use an .mp4 or .gif extension, or --format",
+            output.display()
+        ))),
+    }
 }
 
 fn run(cli: Cli) -> Result<Value, Value> {
     match cli.command {
         Command::Validate { spec } => {
-            let scene = load(&spec)?;
+            let timeline = load(&spec)?;
             Ok(json!({
                 "ok": true,
-                "width": scene.canvas.width,
-                "height": scene.canvas.height,
-                "fps": scene.canvas.fps,
-                "duration": scene.canvas.duration,
-                "frames": animatio_core::validate::frame_count(&scene),
+                "width": timeline.canvas.width,
+                "height": timeline.canvas.height,
+                "fps": timeline.canvas.fps,
+                "duration": timeline.canvas.duration,
+                "frames": timeline.frame_count(),
             }))
         }
+        Command::Render { spec, output, format } => {
+            let format = format_for(format, &output)?;
+            let timeline = load(&spec)?;
+            let out = encode::encode(&timeline, format, &output).map_err(|e| failure(&e))?;
+            let mut value = serde_json::to_value(out).expect("output serialises");
+            value["ok"] = json!(true);
+            Ok(value)
+        }
+        Command::Frame { spec, t, output } => {
+            let timeline = load(&spec)?;
+            if !t.is_finite() || t < 0.0 || t > timeline.canvas.duration {
+                return Err(message(format!(
+                    "--t must be from 0 to the duration ({})",
+                    timeline.canvas.duration
+                )));
+            }
+            let frame = timeline.render(t).map_err(|e| failure(&e))?;
+            write_png(&frame, &output)
+        }
         Command::Still { spec, output } => {
-            let scene = load(&spec)?;
-            let frame = animatio_core::render_still(&scene).map_err(|e| failure(e.issues()))?;
-            let png = frame.png().map_err(|e| failure(e.issues()))?;
-            std::fs::write(&output, &png)
-                .map_err(|e| message(format!("cannot write {}: {e}", output.display())))?;
-            let path = std::fs::canonicalize(&output).unwrap_or(output);
-            Ok(json!({
-                "ok": true,
-                "path": path,
-                "mime": "image/png",
-                "bytes": png.len(),
-                "width": frame.width(),
-                "height": frame.height(),
-            }))
+            let timeline = load(&spec)?;
+            let frame = timeline.render_still().map_err(|e| failure(&e))?;
+            write_png(&frame, &output)
+        }
+        Command::Sheet { spec, output, count, columns } => {
+            let timeline = load(&spec)?;
+            let frame = timeline.contact_sheet(count, columns).map_err(|e| failure(&e))?;
+            write_png(&frame, &output)
         }
         Command::Schema => Ok(animatio_core::schema()),
     }

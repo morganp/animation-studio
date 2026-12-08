@@ -1,4 +1,4 @@
-//! M0 checks: fixtures validate, bad specs are rejected with a useful path,
+//! Spec checks: fixtures validate, bad specs are rejected with a useful path,
 //! still renders are deterministic, and the checked-in schema is current.
 
 use std::path::PathBuf;
@@ -54,7 +54,7 @@ fn assert_rejected(spec: &Value, path: &str) {
 #[test]
 fn all_fixtures_are_valid() {
     let all = fixtures();
-    assert_eq!(all.len(), 5, "expected five fixtures");
+    assert_eq!(all.len(), 6, "expected six fixtures");
     for (name, json) in all {
         if let Err(e) = parse(&json) {
             panic!("{name} is invalid:\n{e}");
@@ -178,10 +178,131 @@ fn track_rules() {
         assert_rejected(&spec, path);
     }
 
+    // Two tracks for one property may not overlap in time.
     let mut duplicate = minimal();
     let track = duplicate["tracks"][0].clone();
     duplicate["tracks"].as_array_mut().unwrap().push(track);
     assert_rejected(&duplicate, "tracks[1]");
+
+    // But they may follow one another.
+    let mut sequential = minimal();
+    sequential["canvas"]["duration"] = json!(4);
+    sequential["tracks"] = json!([
+        { "target": "box", "property": "opacity", "keyframes": [ { "t": 0, "value": 0 }, { "t": 1, "value": 1 } ] },
+        { "target": "box", "property": "opacity", "keyframes": [ { "t": 3, "value": 1 }, { "t": 4, "value": 0 } ] }
+    ]);
+    parse(&sequential.to_string()).unwrap();
+}
+
+#[test]
+fn morph_rules() {
+    let mut spec = minimal();
+    spec["tracks"] = json!([
+        { "target": "line", "property": "d", "keyframes": [ { "t": 0, "value": "M 0 0 L 64 64" }, { "t": 1, "value": "M 0 64 L 64 0" } ] }
+    ]);
+    parse(&spec.to_string()).unwrap();
+
+    spec["tracks"][0]["keyframes"][1]["value"] = json!("M 0 0 L 1 1 M 5 5 L 6 6");
+    assert_rejected(&spec, "tracks[0].keyframes[1].value");
+    spec["tracks"][0]["keyframes"][1]["value"] = json!(3);
+    assert_rejected(&spec, "tracks[0].keyframes[1].value");
+    spec["tracks"][0]["target"] = json!("box");
+    assert_rejected(&spec, "tracks[0].property");
+}
+
+#[test]
+fn preset_rules() {
+    let with = |preset: Value| {
+        let mut spec = minimal();
+        spec["tracks"] = json!([]);
+        spec["presets"] = json!([preset]);
+        spec
+    };
+    for ok in [
+        json!({ "target": "box", "use": "fadeIn", "duration": 1 }),
+        json!({ "target": "box", "use": "slideIn", "duration": 0.5, "dx": -20 }),
+        json!({ "target": "box", "use": "grow", "duration": 0.5, "from": "left" }),
+        json!({ "target": "line", "use": "drawOn", "start": 0.5, "duration": 0.5 }),
+        json!({ "target": "label", "use": "grow", "duration": 0.5, "ease": "linear" }),
+    ] {
+        parse(&with(ok.clone()).to_string()).unwrap_or_else(|e| panic!("{ok}: {e}"));
+    }
+    let cases: [(Value, &str); 9] = [
+        (json!({ "target": "ghost", "use": "fadeIn", "duration": 1 }), "presets[0].target"),
+        (json!({ "target": "box", "use": "fadeIn", "duration": 0 }), "presets[0].duration"),
+        (json!({ "target": "box", "use": "fadeIn", "start": -1, "duration": 1 }), "presets[0].start"),
+        (json!({ "target": "box", "use": "fadeIn", "start": 0.5, "duration": 1 }), "presets[0]"),
+        (json!({ "target": "box", "use": "drawOn", "duration": 1 }), "presets[0].use"),
+        (json!({ "target": "box", "use": "followPath", "duration": 1 }), "presets[0].use"),
+        (json!({ "target": "box", "use": "slideIn", "duration": 1 }), "presets[0]"),
+        (json!({ "target": "box", "use": "fadeIn", "duration": 1, "dx": 5 }), "presets[0]"),
+        (json!({ "target": "label", "use": "grow", "duration": 1, "from": "left" }), "presets[0].from"),
+    ];
+    for (preset, path) in cases {
+        assert_rejected(&with(preset), path);
+    }
+
+    // A preset and a track on the same property may not overlap.
+    let mut clash = minimal();
+    clash["presets"] = json!([{ "target": "box", "use": "fadeIn", "duration": 1 }]);
+    assert_rejected(&clash, "presets[0]");
+
+    // fadeIn then fadeOut touch at one time with one value, which is fine.
+    let mut touching = minimal();
+    touching["canvas"]["duration"] = json!(2);
+    touching["tracks"] = json!([]);
+    touching["presets"] = json!([
+        { "target": "box", "use": "fadeIn", "start": 0, "duration": 1 },
+        { "target": "box", "use": "fadeOut", "start": 1, "duration": 1 }
+    ]);
+    parse(&touching.to_string()).unwrap();
+}
+
+#[test]
+fn scene_rules() {
+    let scenes = || {
+        json!({
+            "version": 0,
+            "canvas": { "width": 64, "height": 64, "fps": 10, "duration": 3 },
+            "elements": [],
+            "scenes": [
+                { "duration": 1, "elements": [ { "type": "rect", "id": "a", "x": 0, "y": 0, "width": 8, "height": 8 } ] },
+                { "id": "second", "duration": 2, "transition": { "type": "crossfade", "duration": 0.5 },
+                  "elements": [ { "type": "rect", "id": "b", "x": 0, "y": 0, "width": 8, "height": 8 } ],
+                  "tracks": [ { "target": "b", "property": "x", "keyframes": [ { "t": 0, "value": 0 }, { "t": 2, "value": 40 } ] } ],
+                  "presets": [ { "target": "b", "use": "fadeIn", "duration": 2 } ] }
+            ]
+        })
+    };
+    parse(&scenes().to_string()).unwrap();
+
+    let mut sum = scenes();
+    sum["canvas"]["duration"] = json!(4);
+    assert_rejected(&sum, "scenes");
+
+    let mut first = scenes();
+    first["scenes"][0]["transition"] = json!({ "type": "crossfade", "duration": 0.2 });
+    assert_rejected(&first, "scenes[0].transition");
+
+    let mut long = scenes();
+    long["scenes"][1]["transition"]["duration"] = json!(1.5);
+    assert_rejected(&long, "scenes[1].transition.duration");
+
+    // Times inside a scene are relative to it, so 2.5 is past the end of a 2 s scene.
+    let mut local = scenes();
+    local["scenes"][1]["tracks"][0]["keyframes"][1]["t"] = json!(2.5);
+    assert_rejected(&local, "scenes[1].tracks[0].keyframes[1].t");
+
+    let mut clash = scenes();
+    clash["scenes"][1]["elements"][0]["id"] = json!("a");
+    assert_rejected(&clash, "scenes[1].elements[0].id");
+
+    // A scene's own opacity is taken by its transition.
+    let mut opacity = scenes();
+    opacity["tracks"] = json!([
+        { "target": "second", "property": "opacity", "keyframes": [ { "t": 0, "value": 1 }, { "t": 3, "value": 0 } ] }
+    ]);
+    assert!(!issues(&opacity).is_empty());
 }
 
 #[test]
@@ -212,6 +333,10 @@ fn stills_are_deterministic_and_sized() {
         let a = render_still(&scene).unwrap();
         let b = render_still(&scene).unwrap();
         assert_eq!((a.width(), a.height()), (640, 360), "{name}");
+        if name.starts_with("f5") {
+            // The static state of a scene sequence is its first scene, which has only text.
+            assert!(a.rgba().chunks(4).all(|p| p[0] != 0xc2), "{name} shows the bar chart");
+        }
         assert_eq!(a.rgba().len(), 640 * 360 * 4, "{name}");
         assert!(a.rgba() == b.rgba(), "{name} rendered differently twice");
         assert!(a.rgba().chunks(4).all(|p| p[3] == 255), "{name} has transparent pixels");

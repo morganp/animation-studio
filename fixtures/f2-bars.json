@@ -165,36 +165,6 @@
   ],
   "tracks": [
     {
-      "target": "bar0",
-      "property": "height",
-      "keyframes": [
-        {
-          "t": 0.0,
-          "value": 0
-        },
-        {
-          "t": 0.8,
-          "value": 72,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
-      "target": "bar0",
-      "property": "y",
-      "keyframes": [
-        {
-          "t": 0.0,
-          "value": 300
-        },
-        {
-          "t": 0.8,
-          "value": 228,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
       "target": "value0",
       "property": "opacity",
       "keyframes": [
@@ -206,36 +176,6 @@
           "t": 0.8,
           "value": 1,
           "ease": "stepEnd"
-        }
-      ]
-    },
-    {
-      "target": "bar1",
-      "property": "height",
-      "keyframes": [
-        {
-          "t": 0.15,
-          "value": 0
-        },
-        {
-          "t": 0.95,
-          "value": 168,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
-      "target": "bar1",
-      "property": "y",
-      "keyframes": [
-        {
-          "t": 0.15,
-          "value": 300
-        },
-        {
-          "t": 0.95,
-          "value": 132,
-          "ease": "easeInOut"
         }
       ]
     },
@@ -255,36 +195,6 @@
       ]
     },
     {
-      "target": "bar2",
-      "property": "height",
-      "keyframes": [
-        {
-          "t": 0.3,
-          "value": 0
-        },
-        {
-          "t": 1.1,
-          "value": 120,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
-      "target": "bar2",
-      "property": "y",
-      "keyframes": [
-        {
-          "t": 0.3,
-          "value": 300
-        },
-        {
-          "t": 1.1,
-          "value": 180,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
       "target": "value2",
       "property": "opacity",
       "keyframes": [
@@ -296,36 +206,6 @@
           "t": 1.1,
           "value": 1,
           "ease": "stepEnd"
-        }
-      ]
-    },
-    {
-      "target": "bar3",
-      "property": "height",
-      "keyframes": [
-        {
-          "t": 0.45,
-          "value": 0
-        },
-        {
-          "t": 1.25,
-          "value": 216,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
-      "target": "bar3",
-      "property": "y",
-      "keyframes": [
-        {
-          "t": 0.45,
-          "value": 300
-        },
-        {
-          "t": 1.25,
-          "value": 84,
-          "ease": "easeInOut"
         }
       ]
     },
@@ -345,36 +225,6 @@
       ]
     },
     {
-      "target": "bar4",
-      "property": "height",
-      "keyframes": [
-        {
-          "t": 0.6,
-          "value": 0
-        },
-        {
-          "t": 1.4,
-          "value": 96,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
-      "target": "bar4",
-      "property": "y",
-      "keyframes": [
-        {
-          "t": 0.6,
-          "value": 300
-        },
-        {
-          "t": 1.4,
-          "value": 204,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
       "target": "value4",
       "property": "opacity",
       "keyframes": [
@@ -388,6 +238,38 @@
           "ease": "stepEnd"
         }
       ]
+    }
+  ],
+  "presets": [
+    {
+      "target": "bar0",
+      "use": "grow",
+      "start": 0.0,
+      "duration": 0.8
+    },
+    {
+      "target": "bar1",
+      "use": "grow",
+      "start": 0.15,
+      "duration": 0.8
+    },
+    {
+      "target": "bar2",
+      "use": "grow",
+      "start": 0.3,
+      "duration": 0.8
+    },
+    {
+      "target": "bar3",
+      "use": "grow",
+      "start": 0.45,
+      "duration": 0.8
+    },
+    {
+      "target": "bar4",
+      "use": "grow",
+      "start": 0.6,
+      "duration": 0.8
     }
   ]
 }

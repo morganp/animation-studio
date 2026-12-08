@@ -4,17 +4,17 @@
 use std::collections::HashMap;
 use std::fmt::Write;
 
-use crate::spec::{Common, Element, FontWeight, Path, Scene, TextAnchor};
+use crate::spec::{Canvas, Common, Element, FontWeight, Path, TextAnchor};
 use crate::{color, fonts, geom};
 
 /// Formats a number with at most four decimals and no trailing zeros.
-fn num(v: f64) -> String {
+pub(crate) fn num(v: f64) -> String {
     let s = format!("{v:.4}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
     if s == "-0" { "0".to_string() } else { s.to_string() }
 }
 
-fn escape(text: &str) -> String {
+pub(crate) fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         match c {
@@ -223,24 +223,36 @@ impl Writer<'_> {
     }
 }
 
-/// Renders the static state of a validated scene as an SVG document.
-pub fn to_svg(scene: &Scene) -> String {
-    let mut paths = HashMap::new();
-    collect_paths(&scene.elements, &mut paths);
-    let mut w = Writer { out: String::new(), paths };
+/// The background colour of a canvas as "#rrggbb".
+pub fn background(canvas: &Canvas) -> String {
+    color::parse(&canvas.background).map(color::format).unwrap_or_else(|| "#ffffff".into())
+}
 
-    let (width, height) = (scene.canvas.width, scene.canvas.height);
-    let background =
-        color::parse(&scene.canvas.background).map(color::format).unwrap_or_else(|| "#ffffff".into());
+/// The markup of one frame without the outer `<svg>`: a background rect and
+/// the elements. The elements must come from a validated scene.
+pub fn body(canvas: &Canvas, elements: &[Element]) -> String {
+    let mut paths = HashMap::new();
+    collect_paths(elements, &mut paths);
+    let mut w = Writer { out: String::new(), paths };
     write!(
         w.out,
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\">\
-         <rect width=\"{width}\" height=\"{height}\" fill=\"{background}\"/>"
+        "<rect width=\"{}\" height=\"{}\" fill=\"{}\"/>",
+        canvas.width,
+        canvas.height,
+        background(canvas)
     )
     .unwrap();
-    w.elements(&scene.elements);
-    w.out.push_str("</svg>");
+    w.elements(elements);
     w.out
+}
+
+/// One frame as a complete SVG document.
+pub fn document(canvas: &Canvas, elements: &[Element]) -> String {
+    let (width, height) = (canvas.width, canvas.height);
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\">{}</svg>",
+        body(canvas, elements)
+    )
 }
 
 #[cfg(test)]

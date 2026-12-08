@@ -4,6 +4,11 @@ description = "Scene spec, validation and rendering for Animatio Studio"
 version.workspace = true
 edition.workspace = true
 
+[features]
+default = ["cjk"]
+# Bundles Noto Sans SC (8 MB) so CJK text can be drawn.
+cjk = []
+
 [dependencies]
 serde.workspace = true
 serde_json.workspace = true
@@ -11,3 +16,5 @@ schemars.workspace = true
 resvg = { version = "0.51", default-features = false, features = ["text"] }
 kurbo = "0.13"
 skrifa = { version = "0.50", default-features = false, features = ["std"] }
+rayon = "1.12"
+sha2 = "0.10"

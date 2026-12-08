@@ -47,7 +47,7 @@
       "type": "object"
     },
     "Ease": {
-      "description": "Easing functions. All of them map onto SMIL and CSS timing functions.",
+      "description": "Easing functions. Each is a cubic bezier or a step, so video frames and\nSMIL animation agree exactly.",
       "oneOf": [
         {
           "enum": [
@@ -57,17 +57,17 @@
         },
         {
           "const": "easeIn",
-          "description": "Cubic ease in.",
+          "description": "cubic-bezier(0.32, 0, 0.67, 0).",
           "type": "string"
         },
         {
           "const": "easeOut",
-          "description": "Cubic ease out.",
+          "description": "cubic-bezier(0.33, 1, 0.68, 1).",
           "type": "string"
         },
         {
           "const": "easeInOut",
-          "description": "Cubic ease in and out.",
+          "description": "cubic-bezier(0.65, 0, 0.35, 1).",
           "type": "string"
         },
         {
@@ -100,6 +100,16 @@
           "type": "object"
         }
       ]
+    },
+    "Edge": {
+      "description": "An edge of a rect.",
+      "enum": [
+        "top",
+        "bottom",
+        "left",
+        "right"
+      ],
+      "type": "string"
     },
     "Element": {
       "description": "One thing on the canvas. The `type` field selects the kind.",
@@ -915,7 +925,7 @@
         },
         "value": {
           "$ref": "#/$defs/Value",
-          "description": "A number, or a colour string for `fill` and `stroke`."
+          "description": "A number, a colour string for `fill` and `stroke`, or SVG path data for `d`."
         }
       },
       "required": [
@@ -924,34 +934,207 @@
       ],
       "type": "object"
     },
+    "Preset": {
+      "additionalProperties": false,
+      "description": "A named animation on one element. It expands to keyframe tracks.",
+      "properties": {
+        "duration": {
+          "description": "Length in seconds.",
+          "format": "double",
+          "type": "number"
+        },
+        "dx": {
+          "description": "Horizontal offset for slideIn and slideOut, in pixels. Default 0.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "dy": {
+          "description": "Vertical offset for slideIn and slideOut, in pixels. Default 0.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ease": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ease"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Easing. Default \"easeInOut\"."
+        },
+        "from": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Edge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For grow on a rect: the edge that stays fixed. Default \"bottom\"."
+        },
+        "start": {
+          "default": 0.0,
+          "description": "Start time in seconds. Default 0.",
+          "format": "double",
+          "type": "number"
+        },
+        "target": {
+          "description": "Id of the element to animate.",
+          "type": "string"
+        },
+        "use": {
+          "$ref": "#/$defs/PresetKind",
+          "description": "Which animation to apply."
+        }
+      },
+      "required": [
+        "target",
+        "use",
+        "duration"
+      ],
+      "type": "object"
+    },
+    "PresetKind": {
+      "description": "The built-in presets.",
+      "oneOf": [
+        {
+          "const": "fadeIn",
+          "description": "Opacity from 0 to the element's own opacity.",
+          "type": "string"
+        },
+        {
+          "const": "fadeOut",
+          "description": "Opacity from the element's own opacity to 0.",
+          "type": "string"
+        },
+        {
+          "const": "slideIn",
+          "description": "Move from an offset (dx, dy) to the element's own position.",
+          "type": "string"
+        },
+        {
+          "const": "slideOut",
+          "description": "Move from the element's own position to an offset (dx, dy).",
+          "type": "string"
+        },
+        {
+          "const": "drawOn",
+          "description": "Draw a path from its start to its end.",
+          "type": "string"
+        },
+        {
+          "const": "followPath",
+          "description": "Move an element with `alongPath` from the path start to its end.",
+          "type": "string"
+        },
+        {
+          "const": "grow",
+          "description": "Grow from nothing: a rect from one edge, a circle from its centre,\nanything else by scale.",
+          "type": "string"
+        }
+      ]
+    },
     "Property": {
       "description": "Properties a track can animate. Which ones apply depends on the element type.",
-      "enum": [
-        "x",
-        "y",
-        "width",
-        "height",
-        "rx",
-        "cx",
-        "cy",
-        "r",
-        "x1",
-        "y1",
-        "x2",
-        "y2",
-        "fontSize",
-        "opacity",
-        "fill",
-        "stroke",
-        "strokeWidth",
-        "translateX",
-        "translateY",
-        "rotate",
-        "scale",
-        "drawProgress",
-        "pathProgress"
+      "oneOf": [
+        {
+          "enum": [
+            "x",
+            "y",
+            "width",
+            "height",
+            "rx",
+            "cx",
+            "cy",
+            "r",
+            "x1",
+            "y1",
+            "x2",
+            "y2",
+            "fontSize",
+            "opacity",
+            "fill",
+            "stroke",
+            "strokeWidth",
+            "translateX",
+            "translateY",
+            "rotate",
+            "scale",
+            "drawProgress",
+            "pathProgress"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "d",
+          "description": "Path data of a path element. Keyframes are morphed by sampling each\noutline at matching points, so each must be a single subpath.",
+          "type": "string"
+        }
+      ]
+    },
+    "SceneBlock": {
+      "additionalProperties": false,
+      "description": "One scene in a sequence. Times in its tracks and presets count from the\nstart of this scene, not of the whole animation.",
+      "properties": {
+        "duration": {
+          "description": "How long the scene is shown, in seconds.",
+          "format": "double",
+          "type": "number"
+        },
+        "elements": {
+          "description": "Elements of this scene in paint order.",
+          "items": {
+            "$ref": "#/$defs/Element"
+          },
+          "type": "array"
+        },
+        "id": {
+          "description": "Unique name, needed only if a track animates the scene as a whole.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "presets": {
+          "description": "Presets with times relative to the scene start.",
+          "items": {
+            "$ref": "#/$defs/Preset"
+          },
+          "type": "array"
+        },
+        "tracks": {
+          "description": "Tracks with times relative to the scene start.",
+          "items": {
+            "$ref": "#/$defs/Track"
+          },
+          "type": "array"
+        },
+        "transition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Transition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How this scene replaces the previous one. Default is a cut. Not\nallowed on the first scene."
+        }
+      },
+      "required": [
+        "duration",
+        "elements"
       ],
-      "type": "string"
+      "type": "object"
     },
     "TextAnchor": {
       "enum": [
@@ -987,6 +1170,31 @@
       ],
       "type": "object"
     },
+    "Transition": {
+      "description": "A transition between two scenes.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "Fade the previous scene out and this one in, centred on the boundary.",
+          "properties": {
+            "duration": {
+              "description": "Length of the fade in seconds.",
+              "format": "double",
+              "type": "number"
+            },
+            "type": {
+              "const": "crossfade",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "duration"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "Value": {
       "anyOf": [
         {
@@ -1014,8 +1222,22 @@
       },
       "type": "array"
     },
+    "presets": {
+      "description": "Named animations that expand to keyframe tracks.",
+      "items": {
+        "$ref": "#/$defs/Preset"
+      },
+      "type": "array"
+    },
+    "scenes": {
+      "description": "Scenes shown one after another, drawn above `elements`. Their\ndurations must add up to `canvas.duration`.",
+      "items": {
+        "$ref": "#/$defs/SceneBlock"
+      },
+      "type": "array"
+    },
     "tracks": {
-      "description": "Keyframe tracks. At most one track per (target, property).",
+      "description": "Keyframe tracks. Tracks for the same target and property must not\noverlap in time.",
       "items": {
         "$ref": "#/$defs/Track"
       },

@@ -24,19 +24,18 @@
 - [x] First commit and tag v0.1.0
 
 ## M1 Motion and video (tag v0.2.0)
-- [ ] Evaluate tracks at time t (spec and validation already exist): keyframes, easing
-- [ ] `animatio frame --t` and `animatio render`
-- [ ] Presets: fadeIn, fadeOut, slide, drawOn, followPath, grow
-- [ ] Groups, group opacity, scenes with cross-fade
-- [ ] General shape morph with matched sampling (f4 avoids it by animating `rx` on a rect)
-- [ ] `scenes[]` and presets as sugar over groups and tracks
-- [ ] Trim the binary: 13 MB now, 8 MB of it is the CJK font (subset, or make it a cargo feature)
-- [ ] Golden frame hashes checked on a second machine or architecture
-- [ ] Colour interpolation in a perceptual or linear space
-- [ ] Parallel frame render (rayon), pipe to ffmpeg: MP4 and GIF
-- [ ] Golden tests: raw-frame hashes, frame count, duration, dimensions
-- [ ] Contact sheet output
-- [ ] Clean, unloaded benchmark of f1 to f5; update `docs/research.md`
+- [x] Evaluate tracks at time t: keyframes, easing (all eases are cubic beziers or steps)
+- [x] `animatio frame --t`, `animatio render` (MP4, GIF), `animatio sheet` (contact sheet)
+- [x] Presets: fadeIn, fadeOut, slideIn, slideOut, drawOn, followPath, grow
+- [x] `scenes[]` with scene-local times, cut and crossfade transitions
+- [x] General path morph: `d` tracks, outlines sampled to 128 matching points
+- [x] Colour interpolation in Oklab
+- [x] Parallel frame render (rayon), frames piped to ffmpeg in bounded chunks
+- [x] GIF with a whole-animation palette (two passes)
+- [x] Byte-identical output for the same spec and ffmpeg build (bitexact flags, fixed x264 threads)
+- [x] Golden tests: raw-frame hashes, frame count, dimensions, encode determinism
+- [x] `cjk` cargo feature: 5 MB binary without the CJK font, 13 MB with
+- [x] Benchmark f1 to f6; results in `docs/research.md`
 
 ## M2 Animated SVG (tag v0.3.0)
 - [ ] Compile spec to self-contained SMIL SVG, text as paths
@@ -57,6 +56,8 @@
 - [ ] Example: AXI handshake animation
 
 ## Later
+- [ ] Check golden frame hashes on a second machine or architecture (needs another machine)
+- [ ] Re-run the benchmark on an idle machine (load average was 8 when measured)
 - [ ] WebM, APNG, animated WebP, Lottie export
 - [ ] Maths typesetting route (Typst to SVG?), coordinate with typesetter
 - [ ] Linux and no-display check

@@ -28,21 +28,6 @@
   ],
   "tracks": [
     {
-      "target": "wave",
-      "property": "drawProgress",
-      "keyframes": [
-        {
-          "t": 0,
-          "value": 0
-        },
-        {
-          "t": 2,
-          "value": 1,
-          "ease": "easeInOut"
-        }
-      ]
-    },
-    {
       "target": "dot",
       "property": "opacity",
       "keyframes": [
@@ -56,21 +41,20 @@
           "ease": "stepEnd"
         }
       ]
+    }
+  ],
+  "presets": [
+    {
+      "target": "wave",
+      "use": "drawOn",
+      "start": 0,
+      "duration": 2
     },
     {
       "target": "dot",
-      "property": "pathProgress",
-      "keyframes": [
-        {
-          "t": 2,
-          "value": 0
-        },
-        {
-          "t": 3,
-          "value": 1,
-          "ease": "easeInOut"
-        }
-      ]
+      "use": "followPath",
+      "start": 2,
+      "duration": 1
     }
   ]
 }
