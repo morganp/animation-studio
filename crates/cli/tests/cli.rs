@@ -1,4 +1,4 @@
-//! End to end checks of the animatio binary: one JSON object on stdout,
+//! End to end checks of the animation binary: one JSON object on stdout,
 //! exit code 0 or 1.
 
 use std::path::PathBuf;
@@ -15,7 +15,7 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 fn run(args: &[&str], env: &[(&str, &str)]) -> (bool, Value) {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_animatio"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_animation"));
     command.args(args).current_dir(root());
     for (key, value) in env {
         command.env(key, value);
@@ -82,7 +82,7 @@ fn renders_frame_sheet_and_video() {
     let svg = tmp("bars.svg");
     let (ok, json) = run(
         &["render", "fixtures/f2-bars.json", "-o", svg.to_str().unwrap()],
-        &[("ANIMATIO_FFMPEG", "/nonexistent/ffmpeg")],
+        &[("ANIMATION_FFMPEG", "/nonexistent/ffmpeg")],
     );
     assert!(ok, "{json}");
     assert_eq!(json["mime"], "image/svg+xml");
@@ -97,10 +97,10 @@ fn render_needs_a_known_format_and_ffmpeg() {
     let out = tmp("noffmpeg.mp4");
     let (ok, json) = run(
         &["render", "fixtures/f4-morph.json", "-o", out.to_str().unwrap()],
-        &[("ANIMATIO_FFMPEG", "/nonexistent/ffmpeg")],
+        &[("ANIMATION_FFMPEG", "/nonexistent/ffmpeg")],
     );
     assert!(!ok);
-    assert!(json["errors"][0]["message"].as_str().unwrap().contains("ANIMATIO_FFMPEG"), "{json}");
+    assert!(json["errors"][0]["message"].as_str().unwrap().contains("ANIMATION_FFMPEG"), "{json}");
     assert!(!out.exists());
 }
 

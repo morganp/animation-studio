@@ -1,6 +1,6 @@
 # Writing a scene spec
 
-A scene spec is one JSON document. Animatio renders it to MP4, GIF or animated SVG. This guide is everything needed to write one. The exact rules are in the JSON Schema (`animatio schema`).
+A scene spec is one JSON document. Animation renders it to MP4, GIF or animated SVG. This guide is everything needed to write one. The exact rules are in the JSON Schema (`animation schema`).
 
 For a timing diagram (waveforms) or a block and arrow diagram, do not draw it by hand: use the short diagram forms under "Diagrams" at the end. They lay themselves out.
 
@@ -209,4 +209,4 @@ Each `wave` has one character per clock cycle, in the WaveDrom style:
 
 ### Going further than a diagram allows
 
-`animatio lower diagram.json` prints the plain scene spec a diagram turns into. Save it, then edit it as any scene: add a caption, recolour one element, change the timing.
+`animation lower diagram.json` prints the plain scene spec a diagram turns into. Save it, then edit it as any scene: add a caption, recolour one element, change the timing.

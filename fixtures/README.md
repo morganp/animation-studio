@@ -8,7 +8,7 @@ Common settings unless a scene says otherwise: 640x360, 30 fps, white background
 
 | id | name | duration | description |
 |----|------|----------|-------------|
-| f1 | title | 3 s | Text "Animatio Studio" (48 px, bold, centred) fades in and slides up 40 px over 0 to 1 s, holds, then a subtitle "animations for agents" (20 px, teal) fades in 1.2 to 2 s. |
+| f1 | title | 3 s | Text "Animation Studio" (48 px, bold, centred) fades in and slides up 40 px over 0 to 1 s, holds, then a subtitle "animations for agents" (20 px, teal) fades in 1.2 to 2 s. |
 | f2 | bars | 3 s | Bar chart with 5 bars (values 3, 7, 5, 9, 4), labelled A to E under each bar. Bars grow from zero height, staggered 150 ms apart, 800 ms each. Value label appears above each bar when it finishes. |
 | f3 | draw | 3 s | A sine-like path (2 periods across the frame, 4 px stroke, orange) draws on from left to right over 2 s, then a teal dot (r = 8) travels along the path 2 to 3 s. |
 | f4 | morph | 2 s, loop | A teal circle (r = 60) morphs to a rounded square (120 px, radius 16) while rotating 90 degrees and changing colour to orange, then back. Must loop seamlessly (frame 0 equals frame after last). |

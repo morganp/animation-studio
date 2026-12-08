@@ -49,9 +49,9 @@ pub struct Output {
     pub sha256: String,
 }
 
-/// The ffmpeg program to run: `ANIMATIO_FFMPEG` if set, else `ffmpeg` on the PATH.
+/// The ffmpeg program to run: `ANIMATION_FFMPEG` if set, else `ffmpeg` on the PATH.
 pub fn ffmpeg_program() -> OsString {
-    std::env::var_os("ANIMATIO_FFMPEG").unwrap_or_else(|| "ffmpeg".into())
+    std::env::var_os("ANIMATION_FFMPEG").unwrap_or_else(|| "ffmpeg".into())
 }
 
 fn tool(message: impl Into<String>) -> Error {
@@ -114,7 +114,7 @@ fn run_ffmpeg(timeline: &Timeline, after_input: &[OsString]) -> Result<(), Error
         .stderr(Stdio::piped());
     let mut child = command.spawn().map_err(|e| {
         tool(format!(
-            "cannot run ffmpeg ({e}). Install ffmpeg or set ANIMATIO_FFMPEG to its path"
+            "cannot run ffmpeg ({e}). Install ffmpeg or set ANIMATION_FFMPEG to its path"
         ))
     })?;
     let mut stdin = child.stdin.take().ok_or_else(|| tool("ffmpeg stdin is not available"))?;

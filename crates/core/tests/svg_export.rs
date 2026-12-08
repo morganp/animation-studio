@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use animatio_core::{Error, compile, parse, parse_document, smil};
+use animation_core::{Error, compile, parse, parse_document, smil};
 use resvg::usvg::roxmltree;
 use serde_json::json;
 
@@ -13,7 +13,7 @@ const FIXTURES: [&str; 9] = [
     "f9-timing-scroll",
 ];
 
-fn fixture(name: &str) -> animatio_core::Timeline {
+fn fixture(name: &str) -> animation_core::Timeline {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures").join(format!("{name}.json"));
     compile(&parse_document(&std::fs::read_to_string(path).unwrap()).unwrap()).unwrap()
 }

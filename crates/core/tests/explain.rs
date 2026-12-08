@@ -3,8 +3,8 @@
 
 use std::path::PathBuf;
 
-use animatio_core::explain::{flow, timing};
-use animatio_core::{Error, Kind, Scene, compile, parse_document, schema_for, smil};
+use animation_core::explain::{flow, timing};
+use animation_core::{Error, Kind, Scene, compile, parse_document, schema_for, smil};
 use serde_json::{Value, json};
 
 fn root() -> PathBuf {
@@ -44,7 +44,7 @@ fn flow_doc() -> Value {
     })
 }
 
-fn pixel(frame: &animatio_core::Frame, x: u32, y: u32) -> [u8; 3] {
+fn pixel(frame: &animation_core::Frame, x: u32, y: u32) -> [u8; 3] {
     let i = ((y * frame.width() + x) * 4) as usize;
     [frame.rgba()[i], frame.rgba()[i + 1], frame.rgba()[i + 2]]
 }
@@ -171,7 +171,7 @@ fn the_largest_diagrams_still_lower() {
 fn timing_reveals_from_left_to_right() {
     let timeline = compile(&lower(timing_doc()).unwrap()).unwrap();
     let (w, h) = (timeline.canvas.width, timeline.canvas.height);
-    let ink = |frame: &animatio_core::Frame, from: u32, to: u32| {
+    let ink = |frame: &animation_core::Frame, from: u32, to: u32| {
         (from..to).any(|x| (0..h).any(|y| pixel(frame, x, y) == [0x1f, 0x29, 0x37]))
     };
     let start = timeline.render(0.0).unwrap();
@@ -196,7 +196,7 @@ fn timing_reveals_from_left_to_right() {
 #[test]
 fn flow_builds_up_and_ends_at_the_static_state() {
     let timeline = compile(&lower(flow_doc()).unwrap()).unwrap();
-    let count = |frame: &animatio_core::Frame| frame.rgba().chunks(4).filter(|p| p[..3] != [255, 255, 255]).count();
+    let count = |frame: &animation_core::Frame| frame.rgba().chunks(4).filter(|p| p[..3] != [255, 255, 255]).count();
     let frames: Vec<usize> = [0.0, 0.4, 1.0, 1.6, timeline.canvas.duration]
         .iter()
         .map(|t| count(&timeline.render(*t).unwrap()))
@@ -227,7 +227,7 @@ fn checked_in_diagram_schemas_are_current() {
         let on_disk: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert!(
             on_disk == schema_for(kind),
-            "schema/{name}.v0.schema.json is stale; run: cargo run -p animatio -- schema --kind {name} > schema/{name}.v0.schema.json"
+            "schema/{name}.v0.schema.json is stale; run: cargo run -p animation -- schema --kind {name} > schema/{name}.v0.schema.json"
         );
     }
 }
@@ -248,7 +248,7 @@ fn scroll_slides_the_waves_past_a_fixed_now_line() {
     let (w, h) = (timeline.canvas.width, timeline.canvas.height);
     // Eight cycles at two a second, then the default one second hold.
     assert_eq!(timeline.canvas.duration, 5.0);
-    let ink = |frame: &animatio_core::Frame, from: u32, to: u32| {
+    let ink = |frame: &animation_core::Frame, from: u32, to: u32| {
         (from..to).any(|x| (0..h).any(|y| pixel(frame, x, y) == [0x1f, 0x29, 0x37]))
     };
     let names = 60;

@@ -1,20 +1,20 @@
 [package]
-name = "animatio"
-description = "Command line interface for Animatio Studio"
+name = "animation"
+description = "Command line interface for Animation Studio"
 version.workspace = true
 edition.workspace = true
 
 [[bin]]
-name = "animatio"
+name = "animation"
 path = "src/main.rs"
 
 [features]
 default = ["cjk"]
 # Bundles Noto Sans SC (8 MB) so CJK text can be drawn.
-cjk = ["animatio-core/cjk"]
+cjk = ["animation-core/cjk"]
 
 [dependencies]
-animatio-core = { path = "../core", default-features = false }
+animation-core = { path = "../core", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 clap = { version = "4.6", features = ["derive"] }

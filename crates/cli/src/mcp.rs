@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use animatio_core::{Format, Timeline, encode};
+use animation_core::{Format, Timeline, encode};
 use base64::Engine;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use crate::GUIDE;
 
 const INSTRUCTIONS: &str = "\
-animatio renders short animations (MP4, GIF, or self-contained animated SVG) from a JSON scene \
+animation renders short animations (MP4, GIF, or self-contained animated SVG) from a JSON scene \
 spec. A timing diagram (waveforms) or a block and arrow diagram has a much shorter form that \
 lays itself out; the guide covers both. Workflow: call scene_guide once to learn the spec, write the spec, call contact_sheet to \
 see sampled frames, fix what looks wrong, then call render_animation and give the user the \
@@ -38,12 +38,12 @@ pub struct Config {
 }
 
 impl Config {
-    /// The default output directory: `ANIMATIO_OUTPUT_DIR`, else `~/Documents/animatio`.
+    /// The default output directory: `ANIMATION_OUTPUT_DIR`, else `~/Documents/animation`.
     pub fn default_output_dir() -> Result<PathBuf, String> {
         let var = |name| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-        var("ANIMATIO_OUTPUT_DIR")
-            .or_else(|| var("HOME").map(|h| h.join("Documents/animatio")))
-            .ok_or_else(|| "no home directory; set ANIMATIO_OUTPUT_DIR or pass --output-dir".to_string())
+        var("ANIMATION_OUTPUT_DIR")
+            .or_else(|| var("HOME").map(|h| h.join("Documents/animation")))
+            .ok_or_else(|| "no home directory; set ANIMATION_OUTPUT_DIR or pass --output-dir".to_string())
     }
 }
 
@@ -80,7 +80,7 @@ struct RenderArgs {
     format: Option<FormatArg>,
     /// Absolute path for the output file. Its extension must match the
     /// format. Default: beside `spec_path` with the format's extension, or
-    /// in the animatio output directory for an inline spec.
+    /// in the animation output directory for an inline spec.
     output_path: Option<String>,
 }
 
@@ -231,7 +231,7 @@ impl Server {
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new("animatio", env!("CARGO_PKG_VERSION")))
+            .with_server_info(Implementation::new("animation", env!("CARGO_PKG_VERSION")))
             .with_instructions(INSTRUCTIONS)
     }
 }
@@ -254,7 +254,7 @@ fn load(spec: Option<Value>, spec_path: Option<&str>) -> Result<(Timeline, Sourc
         (None, None) => return Err("give spec or spec_path".to_string()),
         (None, Some(path)) => {
             let path = absolute("spec_path", path)?;
-            let limit = animatio_core::limits::MAX_SPEC_BYTES as u64;
+            let limit = animation_core::limits::MAX_SPEC_BYTES as u64;
             let size = std::fs::metadata(&path)
                 .map_err(|e| format!("reading {}: {e}", path.display()))?
                 .len();
@@ -276,8 +276,8 @@ fn load(spec: Option<Value>, spec_path: Option<&str>) -> Result<(Timeline, Sourc
             (text, Source::Inline(hash[..8].to_string()))
         }
     };
-    let scene = animatio_core::parse_document(&json).map_err(|e| format!("the spec is not valid:\n{e}"))?;
-    let timeline = animatio_core::compile(&scene).map_err(|e| format!("the spec is not valid:\n{e}"))?;
+    let scene = animation_core::parse_document(&json).map_err(|e| format!("the spec is not valid:\n{e}"))?;
+    let timeline = animation_core::compile(&scene).map_err(|e| format!("the spec is not valid:\n{e}"))?;
     Ok((timeline, source))
 }
 
@@ -370,7 +370,7 @@ mod tests {
 
     #[test]
     fn output_paths_follow_the_rules() {
-        let dir = std::env::temp_dir().join(format!("animatio-mcp-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("animation-mcp-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let open = Config { output_dir: dir.clone(), restrict_output: false };
         let strict = Config { output_dir: dir.clone(), restrict_output: true };

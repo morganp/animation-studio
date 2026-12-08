@@ -1,4 +1,4 @@
-# Animatio Studio
+# Animation Studio
 
 Renders short animations from a JSON scene spec. Built for AI agents to call: an agent writes the spec, checks a contact sheet, and gets back an MP4, a GIF, or a self-contained animated SVG.
 
@@ -11,7 +11,7 @@ Sibling of [typesetter](../typesetter), which does the same for PDFs.
 ## Install
 
 ```sh
-cargo install --path crates/cli        # installs the `animatio` binary
+cargo install --path crates/cli        # installs the `animation` binary
 brew install ffmpeg                    # needed for mp4 and gif, not for svg
 ```
 
@@ -24,14 +24,14 @@ cargo install --path crates/cli --no-default-features
 ## Use from the command line
 
 ```sh
-animatio guide                                   # how to write a spec (markdown)
-animatio validate scene.json                     # check it, with every problem listed
-animatio sheet scene.json -o sheet.png           # sampled frames in one image: look before rendering
-animatio render scene.json -o out.mp4            # or out.gif, out.svg
-animatio frame scene.json --t 1.5 -o frame.png   # one frame
-animatio still scene.json -o still.png           # the static state, no animation applied
-animatio schema                                  # JSON Schema of the spec (--kind timing|flow for diagrams)
-animatio lower diagram.json                      # the plain scene a diagram turns into
+animation guide                                   # how to write a spec (markdown)
+animation validate scene.json                     # check it, with every problem listed
+animation sheet scene.json -o sheet.png           # sampled frames in one image: look before rendering
+animation render scene.json -o out.mp4            # or out.gif, out.svg
+animation frame scene.json --t 1.5 -o frame.png   # one frame
+animation still scene.json -o still.png           # the static state, no animation applied
+animation schema                                  # JSON Schema of the spec (--kind timing|flow for diagrams)
+animation lower diagram.json                      # the plain scene a diagram turns into
 ```
 
 Every command except `guide` prints one JSON object and exits 0 on success, 1 on failure:
@@ -78,10 +78,10 @@ Add `"animation": { "scroll": true }` to a timing diagram and the waves slide le
 
 ## Use from an agent over MCP
 
-`animatio mcp` is a stdio MCP server. Register it with Claude Code for every project:
+`animation mcp` is a stdio MCP server. Register it with Claude Code for every project:
 
 ```sh
-claude mcp add --scope user animatio -- animatio mcp
+claude mcp add --scope user animation -- animation mcp
 ```
 
 | Tool | What it does |
@@ -96,15 +96,15 @@ A spec goes in as `spec` (a JSON object) or `spec_path` (an absolute path). File
 Where files go:
 
 - `output_path` if the call gives one. It must be absolute and end in the format's extension, so a call cannot overwrite a file that is not an animation.
-- Otherwise beside `spec_path`, or for an inline spec in the output directory: `--output-dir`, else `$ANIMATIO_OUTPUT_DIR`, else `~/Documents/animatio`.
-- With `animatio mcp --restrict-output`, every output must be inside the output directory. Use that when the caller is not trusted with the rest of the filesystem.
+- Otherwise beside `spec_path`, or for an inline spec in the output directory: `--output-dir`, else `$ANIMATION_OUTPUT_DIR`, else `~/Documents/animation`.
+- With `animation mcp --restrict-output`, every output must be inside the output directory. Use that when the caller is not trusted with the rest of the filesystem.
 
 ## Use from an agent without MCP
 
 [skill/SKILL.md](skill/SKILL.md) teaches an agent to drive the CLI. To make it available to Claude Code everywhere:
 
 ```sh
-mkdir -p ~/.claude/skills/animatio && cp skill/SKILL.md ~/.claude/skills/animatio/
+mkdir -p ~/.claude/skills/animation && cp skill/SKILL.md ~/.claude/skills/animation/
 ```
 
 ## Output formats

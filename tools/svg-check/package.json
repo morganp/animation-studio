@@ -1,5 +1,5 @@
 {
-  "name": "animatio-svg-check",
+  "name": "animation-svg-check",
   "private": true,
   "type": "module",
   "description": "Compares animated SVG output in real browsers against frames from the video renderer",

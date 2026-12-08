@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::process::Command;
 
-use animatio_core::{Format, Timeline, compile, encode, parse, parse_document};
+use animation_core::{Format, Timeline, compile, encode, parse, parse_document};
 use serde_json::json;
 
 fn root() -> PathBuf {
@@ -22,7 +22,7 @@ const FIXTURES: [&str; 9] = [
     "f9-timing-scroll",
 ];
 
-fn blank(frame: &animatio_core::Frame) -> bool {
+fn blank(frame: &animation_core::Frame) -> bool {
     frame.rgba().chunks(4).all(|p| p == [255, 255, 255, 255])
 }
 
@@ -114,7 +114,7 @@ fn scene_times_are_local() {
 #[test]
 fn frames_match_golden_hashes() {
     // Guards against accidental changes to rendering. If a change is meant,
-    // regenerate with: ANIMATIO_BLESS=1 cargo test -p animatio-core --test motion
+    // regenerate with: ANIMATION_BLESS=1 cargo test -p animation-core --test motion
     let path = root().join("crates/core/tests/golden/frames.json");
     let mut actual: BTreeMap<String, String> = BTreeMap::new();
     for name in FIXTURES {
@@ -125,7 +125,7 @@ fn frames_match_golden_hashes() {
             actual.insert(format!("{name}@{index}"), encode::sha256_hex(frame.rgba()));
         }
     }
-    if std::env::var_os("ANIMATIO_BLESS").is_some() {
+    if std::env::var_os("ANIMATION_BLESS").is_some() {
         std::fs::write(&path, serde_json::to_string_pretty(&actual).unwrap() + "\n").unwrap();
         return;
     }

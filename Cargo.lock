@@ -9,10 +9,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
-name = "animatio"
+name = "animation"
 version = "0.6.0"
 dependencies = [
- "animatio-core",
+ "animation-core",
  "base64 0.22.1",
  "clap",
  "rmcp",
@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "animatio-core"
+name = "animation-core"
 version = "0.6.0"
 dependencies = [
  "kurbo",

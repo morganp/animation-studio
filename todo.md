@@ -16,7 +16,7 @@
 
 ## M0 Skeleton (tag v0.1.0)
 - [x] `git init`, `.gitignore` (scratch/, target/, out/)
-- [x] Cargo workspace: `crates/core` library, `crates/cli` binary (`animatio validate | still | schema`)
+- [x] Cargo workspace: `crates/core` library, `crates/cli` binary (`animation validate | still | schema`)
 - [x] Scene spec v0: serde types + JSON Schema (`schema/scene.v0.schema.json`), strict validation, caps (D8)
 - [x] Convert fixtures f1 to f5 into JSON specs in `fixtures/`
 - [x] Render the static state to PNG (resvg), bundled fonts only, per-run font choice
@@ -25,7 +25,7 @@
 
 ## M1 Motion and video (tag v0.2.0)
 - [x] Evaluate tracks at time t: keyframes, easing (all eases are cubic beziers or steps)
-- [x] `animatio frame --t`, `animatio render` (MP4, GIF), `animatio sheet` (contact sheet)
+- [x] `animation frame --t`, `animation render` (MP4, GIF), `animation sheet` (contact sheet)
 - [x] Presets: fadeIn, fadeOut, slideIn, slideOut, drawOn, followPath, grow
 - [x] `scenes[]` with scene-local times, cut and crossfade transitions
 - [x] General path morph: `d` tracks, outlines sampled to 128 matching points
@@ -38,7 +38,7 @@
 - [x] Benchmark f1 to f6; results in `docs/research.md`
 
 ## M2 Animated SVG (tag v0.3.0)
-- [x] Compile a timeline to self-contained SMIL SVG, text as outlines (`animatio render x.json -o x.svg`)
+- [x] Compile a timeline to self-contained SMIL SVG, text as outlines (`animation render x.json -o x.svg`)
 - [x] Static attributes are the still, so viewers without SMIL show a useful picture (checked with resvg and rsvg-convert)
 - [x] Test that `values`, `keyTimes` and `keySplines` counts agree on every animation
 - [x] Compare the SVG in Chrome against video frames at 7 times per fixture (`tools/svg-check`): worst SSIM 0.9988
@@ -47,19 +47,19 @@
 - [x] Refuse, with a clear message, the three combinations SMIL cannot express
 
 ## M3 MCP wrapper (tag v0.4.0)
-- [x] `animatio mcp`: stdio server on rmcp (pinned to 3.12.1), same shape as `typesetter mcp`
+- [x] `animation mcp`: stdio server on rmcp (pinned to 3.12.1), same shape as `typesetter mcp`
 - [x] Tools: `scene_guide`, `validate_scene`, `contact_sheet` (returns the image), `render_animation`
 - [x] Results as structured content + the same JSON as text + a `file://` resource link; video never inline
 - [x] Output rules: absolute path, extension must match the format; `--restrict-output` confines writes to the output directory
 - [x] Protocol tests over raw JSON-RPC (`crates/cli/tests/mcp.rs`)
-- [x] `docs/scene-spec.md`: the authoring guide, served by `animatio guide` and `scene_guide`
+- [x] `docs/scene-spec.md`: the authoring guide, served by `animation guide` and `scene_guide`
 - [x] README with install and usage for agents; `skill/SKILL.md` for CLI-driving agents
 
 ## M4 Explainer layer (tag v0.5.0)
 - [x] Documents with a top-level `kind` lower to a plain scene in `crates/core/src/explain/`
 - [x] `kind: timing`: WaveDrom-style wave strings (p n 0 1 x z = 2-9 .), bus labels, markers, left to right reveal
 - [x] `kind: flow`: nodes on a grid, straight arrows, edge labels, tokens, step by step build
-- [x] `animatio lower`, `animatio schema --kind`, schemas checked in for both kinds
+- [x] `animation lower`, `animation schema --kind`, schemas checked in for both kinds
 - [x] AXI4-Stream handshake as fixtures f7 (timing) and f8 (flow), in the golden hashes and the browser SVG comparison
 - [x] Guide, README and skill cover the diagram forms
 
@@ -73,8 +73,8 @@
 - [ ] Timing: step through transfers one at a time (pause at each marker) instead of one continuous sweep
 - [ ] Flow: edges that route around nodes, self loops, automatic layout without `col` and `row`
 - [ ] Diagrams use an estimated text width, since text is not measured before layout; measure with the bundled fonts instead
-- [ ] Register the MCP server at user scope and call it from a real client (`claude mcp add --scope user animatio -- animatio mcp`); only protocol-level tests so far
-- [ ] Install the skill (`~/.claude/skills/animatio/`) and decide whether skill and MCP server should both be active, as with typesetter
+- [ ] Register the MCP server at user scope and call it from a real client (`claude mcp add --scope user animation -- animation mcp`); only protocol-level tests so far
+- [ ] Install the skill (`~/.claude/skills/animation/`) and decide whether skill and MCP server should both be active, as with typesetter
 - [ ] Image elements, with an allowlisted asset directory (none exist yet, so there is nothing to allowlist)
 - [ ] Safari: open an exported SVG through `<img>` and check it plays (not automated here; WebKit has had SMIL bugs in `<img>`)
 - [ ] Embed an exported SVG in a Pelican post on the blog and check the deployed page

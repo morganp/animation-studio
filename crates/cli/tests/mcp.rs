@@ -1,4 +1,4 @@
-//! Drives `animatio mcp` over stdio with raw JSON-RPC, as a client would.
+//! Drives `animation mcp` over stdio with raw JSON-RPC, as a client would.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::PathBuf;
@@ -36,7 +36,7 @@ fn small_spec() -> Value {
 
 impl Client {
     fn start(output_dir: &PathBuf, extra: &[&str]) -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_animatio"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_animation"))
             .arg("mcp")
             .arg("--output-dir")
             .arg(output_dir)
@@ -54,7 +54,7 @@ impl Client {
             json!({"protocolVersion": "2025-06-18", "capabilities": {},
                    "clientInfo": {"name": "test", "version": "0"}}),
         );
-        assert_eq!(init["serverInfo"]["name"], "animatio");
+        assert_eq!(init["serverInfo"]["name"], "animation");
         assert!(init["instructions"].as_str().unwrap().contains("render_animation"));
         client.send(json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
         client
@@ -211,8 +211,8 @@ fn bad_calls_are_tool_errors_not_crashes() {
         (json!({ "spec_path": "relative.json" }), "absolute path"),
         (json!({ "spec_path": "/no/such/file.json" }), "reading /no/such/file.json"),
         (json!({ "spec": small_spec(), "output_path": "out.mp4" }), "absolute path"),
-        (json!({ "spec": small_spec(), "output_path": "/tmp/animatio-test/.profile" }), "must end in .mp4"),
-        (json!({ "spec": small_spec(), "format": "gif", "output_path": "/tmp/animatio-test/x.mp4" }), "must end in .gif"),
+        (json!({ "spec": small_spec(), "output_path": "/tmp/animation-test/.profile" }), "must end in .mp4"),
+        (json!({ "spec": small_spec(), "format": "gif", "output_path": "/tmp/animation-test/x.mp4" }), "must end in .gif"),
         (json!({ "spec": { "version": 0 } }), "not valid"),
         (json!({ "spec": "not json" }), "not valid"),
     ] {
@@ -221,7 +221,7 @@ fn bad_calls_are_tool_errors_not_crashes() {
         let text = result["content"][0]["text"].as_str().unwrap();
         assert!(text.contains(expect), "{arguments} gave {text:?}");
     }
-    assert!(!PathBuf::from("/tmp/animatio-test").exists(), "a refused call created a directory");
+    assert!(!PathBuf::from("/tmp/animation-test").exists(), "a refused call created a directory");
     // The server is still alive after the failures.
     assert!(client.request("ping", json!({})).is_object());
 }

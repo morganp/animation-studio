@@ -1,6 +1,6 @@
 [package]
-name = "animatio-core"
-description = "Scene spec, validation and rendering for Animatio Studio"
+name = "animation-core"
+description = "Scene spec, validation and rendering for Animation Studio"
 version.workspace = true
 edition.workspace = true
 

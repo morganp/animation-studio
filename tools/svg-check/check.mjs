@@ -1,10 +1,10 @@
 // Checks that the animated SVG export plays the same animation as the video
 // renderer. For each fixture it renders the SVG, seeks it to several times in
 // a real browser, screenshots it, and compares each screenshot with the frame
-// `animatio frame --t` gives, using SSIM from ffmpeg.
+// `animation frame --t` gives, using SSIM from ffmpeg.
 //
 // Usage: node check.mjs [--firefox] [--threshold 0.97]
-// Needs: a release build of animatio, ffmpeg, Google Chrome, and for
+// Needs: a release build of animation, ffmpeg, Google Chrome, and for
 // --firefox, Firefox. Browsers run headless with throwaway profiles.
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -16,7 +16,7 @@ import puppeteer from "puppeteer-core";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
-const animatio = join(root, "target/release/animatio");
+const animation = join(root, "target/release/animation");
 const out = join(root, "out/svg-check");
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const FIREFOX = process.env.FIREFOX ?? "/Applications/Firefox.app/Contents/MacOS/firefox";
@@ -40,7 +40,7 @@ function ssim(a, b) {
 }
 
 function firefoxShot(svgText, t, width, height, file) {
-  const dir = mkdtempSync(join(tmpdir(), "animatio-ff-"));
+  const dir = mkdtempSync(join(tmpdir(), "animation-ff-"));
   const html = join(dir, "page.html");
   writeFileSync(
     html,
@@ -57,7 +57,7 @@ function firefoxShot(svgText, t, width, height, file) {
 }
 
 mkdirSync(out, { recursive: true });
-const profile = mkdtempSync(join(tmpdir(), "animatio-chrome-"));
+const profile = mkdtempSync(join(tmpdir(), "animation-chrome-"));
 const browser = await puppeteer.launch({
   executablePath: CHROME,
   headless: true,
@@ -73,7 +73,7 @@ try {
     const name = file.replace(/\.json$/, "");
     const spec = join(root, "fixtures", file);
     const svg = join(out, `${name}.svg`);
-    const info = run(animatio, ["render", spec, "-o", svg]);
+    const info = run(animation, ["render", spec, "-o", svg]);
     const { width, height, duration, fps } = info;
     const svgText = readFileSync(svg, "utf8");
 
@@ -91,7 +91,7 @@ try {
     for (const t of times) {
       const ref = join(out, `${name}-${t.toFixed(3)}-ref.png`);
       const got = join(out, `${name}-${t.toFixed(3)}-chrome.png`);
-      run(animatio, ["frame", spec, "--t", String(t), "-o", ref]);
+      run(animation, ["frame", spec, "--t", String(t), "-o", ref]);
       await page.evaluate(async (time) => {
         const s = document.documentElement;
         s.pauseAnimations();
@@ -110,7 +110,7 @@ try {
     // The static fallback: a renderer without SMIL must show the still.
     const still = join(out, `${name}-still.png`);
     const fallback = join(out, `${name}-rsvg.png`);
-    run(animatio, ["still", spec, "-o", still]);
+    run(animation, ["still", spec, "-o", still]);
     execFileSync("rsvg-convert", [svg, "-o", fallback]);
     const fallbackScore = ssim(still, fallback);
 
@@ -131,7 +131,7 @@ try {
       const t = Math.round(0.5 * lastFrame) / fps;
       const got = join(out, `${name}-${t.toFixed(3)}-firefox.png`);
       const ref = join(out, `${name}-${t.toFixed(3)}-ref.png`);
-      run(animatio, ["frame", spec, "--t", String(t), "-o", ref]);
+      run(animation, ["frame", spec, "--t", String(t), "-o", ref]);
       firefoxShot(svgText, t, width, height, got);
       const score = ssim(ref, got);
       firefox = score.toFixed(4);

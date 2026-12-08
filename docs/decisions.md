@@ -18,7 +18,7 @@ Original sketch, kept for the record:
 {
   "canvas": { "width": 640, "height": 360, "fps": 30, "duration": 3.0, "background": "#ffffff" },
   "elements": [
-    { "id": "title", "type": "text", "text": "Animatio Studio", "x": 320, "y": 180,
+    { "id": "title", "type": "text", "text": "Animation Studio", "x": 320, "y": 180,
       "fontSize": 48, "fontWeight": "bold", "anchor": "middle", "fill": "#1f2937" }
   ],
   "tracks": [
@@ -131,7 +131,7 @@ Checked: Chrome and Firefox render the export to within SSIM 0.9988 of the video
 
 ## D13. MCP wrapper (M3)
 
-- `animatio mcp` is a subcommand of the one binary, over stdio, on rmcp pinned to exactly 3.12.1. This mirrors `typesetter mcp`, so an agent meets one calling pattern for both tools.
+- `animation mcp` is a subcommand of the one binary, over stdio, on rmcp pinned to exactly 3.12.1. This mirrors `typesetter mcp`, so an agent meets one calling pattern for both tools.
 - Four tools. `scene_guide` exists because the full scene schema is about 30 KB: putting it in the `render_animation` input schema would cost every client that context in every session. The spec argument is an open JSON value and the guide is fetched on demand.
 - `contact_sheet` returns the PNG as image content, so a model can look at its work before rendering. This replaces the "optional poster frame" idea: a sheet shows motion, a poster does not.
 - Results follow typesetter: structured content, the same JSON as a text block for clients that ignore structured content, plus a `file://` resource link. Failures are tool errors the model can read, not protocol errors.
@@ -141,7 +141,7 @@ Checked: Chrome and Firefox render the export to within SSIM 0.9988 of the video
 ## D14. Explainer layer: diagrams lower to scenes (M4)
 
 - A document with a top-level `kind` (`timing`, `flow`) is a diagram. It lowers to a plain `Scene` in `crates/core/src/explain/` and goes through the same validation, compile and output paths. Nothing downstream knows diagrams exist, so MP4, GIF and animated SVG all work without new code, and the "stay inside SVG" rule holds by construction.
-- The diagram owns layout: canvas size, positions and timing come from the content. Agents are poor at placing things by pixel, and these two shapes have an obvious layout. `animatio lower` prints the scene for anything the diagram form cannot say.
+- The diagram owns layout: canvas size, positions and timing come from the content. Agents are poor at placing things by pixel, and these two shapes have an obvious layout. `animation lower` prints the scene for anything the diagram form cannot say.
 - **Timing notation is WaveDrom's wave string**, because agents and the user already know it and typesetter draws WaveDrom for static documents. Only the core is taken: `p n 0 1 x z = 2-9 .` plus `data` labels. Unsupported characters are errors, never ignored, so a diagram is not silently wrong. Full WaveJSON is not accepted: it is JSON5, and its `edge`, `groups` and `config` features have no lowering yet.
 - **The reveal is a curtain**, a background-coloured rect that shrinks to the right, with a cursor line on its edge. A clip path would be the direct way, but the spec has no clip. Draw progress was rejected because arc length does not follow x: a clock would race ahead of a flat signal. The cost is that a diagram cannot sit on a non-uniform background.
 - **Flow layout is a grid the author fills in** (`col`, `row`). Automatic graph layout was left out: it is a large dependency or a large amount of code, and its output is hard to predict from the input. Edges are straight and do not route around nodes.

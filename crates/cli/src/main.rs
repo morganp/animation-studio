@@ -1,4 +1,4 @@
-//! Thin command line wrapper over animatio-core. Every command prints one
+//! Thin command line wrapper over animation-core. Every command prints one
 //! JSON object on stdout and exits 0 on success, 1 on failure. The two
 //! exceptions are `guide`, which prints markdown, and `mcp`, which speaks the
 //! MCP protocol on stdout.
@@ -8,7 +8,7 @@ mod mcp;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use animatio_core::{Format, Timeline, encode};
+use animation_core::{Format, Timeline, encode};
 use clap::{Parser, Subcommand, ValueEnum};
 use serde_json::{Value, json};
 
@@ -16,7 +16,7 @@ use serde_json::{Value, json};
 pub(crate) const GUIDE: &str = include_str!("../../../docs/scene-spec.md");
 
 #[derive(Parser)]
-#[command(name = "animatio", version, about = "Render animations from a JSON scene spec")]
+#[command(name = "animation", version, about = "Render animations from a JSON scene spec")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -105,7 +105,7 @@ enum Command {
     /// Serve the Model Context Protocol on stdin and stdout.
     Mcp {
         /// Where files go when a call gives no output path.
-        /// Default: $ANIMATIO_OUTPUT_DIR, else ~/Documents/animatio.
+        /// Default: $ANIMATION_OUTPUT_DIR, else ~/Documents/animation.
         #[arg(long)]
         output_dir: Option<PathBuf>,
         /// Refuse to write anywhere outside the output directory.
@@ -114,7 +114,7 @@ enum Command {
     },
 }
 
-fn failure(error: &animatio_core::Error) -> Value {
+fn failure(error: &animation_core::Error) -> Value {
     json!({ "ok": false, "errors": error.issues() })
 }
 
@@ -123,7 +123,7 @@ fn message(text: String) -> Value {
 }
 
 fn read(spec: &Path) -> Result<String, Value> {
-    let limit = animatio_core::limits::MAX_SPEC_BYTES as u64;
+    let limit = animation_core::limits::MAX_SPEC_BYTES as u64;
     let size = std::fs::metadata(spec)
         .map_err(|e| message(format!("cannot read {}: {e}", spec.display())))?
         .len();
@@ -134,11 +134,11 @@ fn read(spec: &Path) -> Result<String, Value> {
 }
 
 fn load(spec: &Path) -> Result<Timeline, Value> {
-    let scene = animatio_core::parse_document(&read(spec)?).map_err(|e| failure(&e))?;
-    animatio_core::compile(&scene).map_err(|e| failure(&e))
+    let scene = animation_core::parse_document(&read(spec)?).map_err(|e| failure(&e))?;
+    animation_core::compile(&scene).map_err(|e| failure(&e))
 }
 
-fn write_png(frame: &animatio_core::Frame, output: &Path) -> Result<Value, Value> {
+fn write_png(frame: &animation_core::Frame, output: &Path) -> Result<Value, Value> {
     let png = frame.png().map_err(|e| failure(&e))?;
     let (output, temp) = encode::prepare(output, ".tmp").map_err(|e| failure(&e))?;
     std::fs::write(&temp, &png)
@@ -216,13 +216,13 @@ fn run(cli: Cli) -> Result<Value, Value> {
             let frame = timeline.contact_sheet(count, columns).map_err(|e| failure(&e))?;
             write_png(&frame, &output)
         }
-        Command::Schema { kind } => Ok(animatio_core::schema_for(match kind {
-            Some(KindArg::Timing) => animatio_core::Kind::Timing,
-            Some(KindArg::Flow) => animatio_core::Kind::Flow,
-            Some(KindArg::Scene) | None => animatio_core::Kind::Scene,
+        Command::Schema { kind } => Ok(animation_core::schema_for(match kind {
+            Some(KindArg::Timing) => animation_core::Kind::Timing,
+            Some(KindArg::Flow) => animation_core::Kind::Flow,
+            Some(KindArg::Scene) | None => animation_core::Kind::Scene,
         })),
         Command::Lower { spec } => {
-            let scene = animatio_core::parse_document(&read(&spec)?).map_err(|e| failure(&e))?;
+            let scene = animation_core::parse_document(&read(&spec)?).map_err(|e| failure(&e))?;
             Ok(serde_json::to_value(scene).expect("scene serialises"))
         }
         Command::Guide | Command::Mcp { .. } => unreachable!("handled in main"),
@@ -245,7 +245,7 @@ fn main() -> ExitCode {
             return match served {
                 Ok(()) => ExitCode::SUCCESS,
                 Err(message) => {
-                    eprintln!("animatio mcp: {message}");
+                    eprintln!("animation mcp: {message}");
                     ExitCode::FAILURE
                 }
             };

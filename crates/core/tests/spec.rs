@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use animatio_core::{Error, parse, render_still, schema};
+use animation_core::{Error, parse, render_still, schema};
 use serde_json::{Value, json};
 
 fn root() -> PathBuf {
@@ -56,7 +56,7 @@ fn all_fixtures_are_valid() {
     let all = fixtures();
     assert_eq!(all.len(), 9, "expected nine fixtures");
     for (name, json) in all {
-        if let Err(e) = animatio_core::parse_document(&json) {
+        if let Err(e) = animation_core::parse_document(&json) {
             panic!("{name} is invalid:\n{e}");
         }
     }
@@ -378,7 +378,7 @@ fn draw_progress_and_path_position_change_the_picture() {
         })
     };
     let render = |progress, position| render_still(&parse(&spec(progress, position).to_string()).unwrap()).unwrap();
-    let pixel = |f: &animatio_core::Frame, x: usize, y: usize| {
+    let pixel = |f: &animation_core::Frame, x: usize, y: usize| {
         let i = (y * 200 + x) * 4;
         [f.rgba()[i], f.rgba()[i + 1], f.rgba()[i + 2]]
     };
@@ -399,6 +399,6 @@ fn checked_in_schema_is_current() {
     let on_disk: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     assert!(
         on_disk == schema(),
-        "schema/scene.v0.schema.json is stale; run: cargo run -p animatio -- schema > schema/scene.v0.schema.json"
+        "schema/scene.v0.schema.json is stale; run: cargo run -p animation -- schema > schema/scene.v0.schema.json"
     );
 }

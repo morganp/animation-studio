@@ -102,7 +102,7 @@ Claude Code skills from the SecondBrain note:
 
 ## Benchmark of the built tool (M1, 2026-12-08)
 
-`animatio render` release build, best of 5, whole process including ffmpeg. Load average was about 8 from other work, so an idle machine would be a little faster.
+`animation render` release build, best of 5, whole process including ffmpeg. Load average was about 8 from other work, so an idle machine would be a little faster.
 
 | Fixture | Frames | MP4 time | MP4 size | GIF time | GIF size |
 |---|---|---|---|---|---|

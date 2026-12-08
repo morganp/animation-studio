@@ -1,4 +1,4 @@
-//! Animatio Studio core: scene spec, validation and rendering.
+//! Animation Studio core: scene spec, validation and rendering.
 //!
 //! This crate knows nothing about the command line or MCP. Wrappers stay thin.
 //!
