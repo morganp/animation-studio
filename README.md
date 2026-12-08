@@ -134,3 +134,5 @@ See [CLAUDE.md](CLAUDE.md) for how the code is laid out, and [docs/decisions.md]
 ## Fonts
 
 Inter and Noto Sans SC are bundled under the SIL Open Font License 1.1. The licence texts are in `crates/core/assets/fonts/`.
+
+The project code is MIT licensed (see `LICENSE`).

@@ -11,7 +11,7 @@
 - [x] Confirm D4 language: Rust (confirmed 2026-12-08)
 - [ ] Confirm D5 output set: MP4 default, GIF and animated SVG first class
 - [x] Pick bundled fonts (D6): Inter Regular and Bold, Noto Sans SC Regular, all OFL 1.1
-- [ ] Pick a licence for the project itself (none set; README does not claim one)
+- [x] Pick a licence for the project itself (MIT)
 - [ ] Delete or keep `scratch/` (1.3 GB, mostly Python venvs and Rust target dir)
 
 ## M0 Skeleton (tag v0.1.0)
